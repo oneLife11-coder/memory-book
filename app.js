@@ -1,6 +1,13 @@
 // =========================================================
 // MEMORY BOOK
-// EMERGENCY IPHONE PRINT RECOVERY
+// IPHONE DIRECT PRINT RECOVERY V2
+//
+// FIXES:
+// - No blob URLs used inside printable pages
+// - Photos converted to embedded JPEG data URLs
+// - Lower memory usage for iPhone Safari
+// - Keeps existing IndexedDB album
+// - Preserves layouts, captions, crops and cover
 // =========================================================
 
 
@@ -15,7 +22,6 @@ const STORE_NAME =
 
 const PROJECT_KEY =
   "current-project";
-
 
 
 const LAYOUTS = {
@@ -51,10 +57,19 @@ const LAYOUTS = {
 };
 
 
-
 let project = null;
 
-let preparedPhotos =
+
+/*
+  Map:
+
+  photo ID
+      ↓
+  normal embedded JPEG data URL
+
+  These are NOT blob: URLs.
+*/
+const preparedPhotos =
   new Map();
 
 
@@ -71,11 +86,6 @@ const statusEl =
 const loadingCard =
   document.getElementById(
     "loadingCard"
-  );
-
-const loadingText =
-  document.getElementById(
-    "loadingText"
   );
 
 const readyCard =
@@ -197,7 +207,7 @@ function openDatabase() {
 
 
 // =========================================================
-// LOAD PROJECT
+// LOAD EXISTING ALBUM
 // =========================================================
 
 async function loadProject() {
@@ -274,12 +284,11 @@ async function loadProject() {
       !Array.isArray(
         project.photos
       ) ||
-      project.photos.length ===
-      0
+      project.photos.length === 0
     ) {
 
       throw new Error(
-        "The saved album does not contain any photos."
+        "Your saved album does not contain any photos."
       );
 
     }
@@ -295,7 +304,7 @@ async function loadProject() {
     );
 
 
-    const pages =
+    const totalPages =
       buildPageGroups().length +
       (
         project.cover?.enabled
@@ -307,8 +316,8 @@ async function loadProject() {
     albumSummary.textContent =
       project.photos.length +
       " photos • " +
-      pages +
-      " A4 pages";
+      totalPages +
+      " A4 album pages";
 
 
     statusEl.textContent =
@@ -351,7 +360,7 @@ async function loadProject() {
 
 
 // =========================================================
-// PAGE GROUPS
+// BUILD PAGE GROUPS
 // =========================================================
 
 function buildPageGroups() {
@@ -387,10 +396,18 @@ function buildPageGroups() {
         : "single";
 
 
-    const count =
+    const requestedCount =
       LAYOUTS[
         layout
       ].count;
+
+
+    const actualCount =
+      Math.min(
+        requestedCount,
+        project.photos.length -
+        index
+      );
 
 
     groups.push({
@@ -405,14 +422,14 @@ function buildPageGroups() {
         project.photos.slice(
           index,
           index +
-          count
+          actualCount
         )
 
     });
 
 
     index +=
-      count;
+      actualCount;
 
 
     pageNumber +=
@@ -428,7 +445,7 @@ function buildPageGroups() {
 
 
 // =========================================================
-// PREPARE & PRINT
+// PREPARE ALBUM
 // =========================================================
 
 async function prepareAndPrint() {
@@ -455,6 +472,11 @@ async function prepareAndPrint() {
   );
 
 
+  errorCard.classList.add(
+    "hidden"
+  );
+
+
   progressCard.classList.remove(
     "hidden"
   );
@@ -464,84 +486,98 @@ async function prepareAndPrint() {
     "Preparing print...";
 
 
+  preparedPhotos.clear();
+
+
+  printBook.innerHTML =
+    "";
+
+
   try {
 
-    preparedPhotos.clear();
+    /*
+      IMPORTANT:
 
+      We convert each original image to a reasonably sized
+      JPEG and store it as a normal data:image/jpeg URL.
 
-    const photos =
-      project.photos;
-
+      Safari's print process can carry these images into
+      print preview without depending on WebKit blob URLs.
+    */
 
     for (
-      let i = 0;
-      i <
-      photos.length;
-      i++
+      let index = 0;
+      index <
+      project.photos.length;
+      index += 1
     ) {
 
       const photo =
-        photos[i];
+        project.photos[
+          index
+        ];
 
 
       progressText.textContent =
-        "Optimizing photo " +
-        (i + 1) +
+        "Preparing photo " +
+        (index + 1) +
         " of " +
-        photos.length;
+        project.photos.length;
 
 
-      progressBar.style.width =
-        Math.round(
-          (
-            i /
-            photos.length
-          ) *
-          70
-        ) +
-        "%";
+      updateProgress(
+        (
+          index /
+          project.photos.length
+        ) *
+        72
+      );
 
 
-      const optimized =
-        await optimizePhoto(
-          photo.blob,
-          photo.width,
-          photo.height
+      const dataUrl =
+        await createPrintDataUrl(
+          photo.blob
         );
 
 
       preparedPhotos.set(
         photo.id,
-        optimized
+        dataUrl
       );
 
 
-      // Give iOS time to clean up
-      // temporary decode memory.
+      /*
+        Small pause is deliberate.
+
+        It gives WebKit time to release temporary
+        image/canvas decoding memory.
+      */
       await wait(
-        50
+        35
       );
 
     }
 
 
     progressText.textContent =
-      "Building A4 pages...";
+      "Building album pages...";
 
 
-    progressBar.style.width =
-      "78%";
+    updateProgress(
+      78
+    );
 
 
-    await buildPrintableAlbum();
+    buildPrintableAlbum();
 
 
     progressText.textContent =
-      "Loading printable pages...";
+      "Loading photographs...";
 
 
-    progressBar.style.width =
-      "88%";
+    updateProgress(
+      86
+    );
 
 
     await waitForImages();
@@ -552,17 +588,36 @@ async function prepareAndPrint() {
       document.fonts.ready
     ) {
 
+      progressText.textContent =
+        "Loading album fonts...";
+
+
       await document.fonts.ready;
 
     }
 
 
-    progressBar.style.width =
-      "100%";
+    updateProgress(
+      96
+    );
+
+
+    /*
+      Give Safari a moment after constructing
+      the printable DOM before opening AirPrint.
+    */
+    await wait(
+      500
+    );
+
+
+    updateProgress(
+      100
+    );
 
 
     progressText.textContent =
-      "Opening print screen...";
+      "Opening print options...";
 
 
     statusEl.textContent =
@@ -570,7 +625,7 @@ async function prepareAndPrint() {
 
 
     await wait(
-      300
+      250
     );
 
 
@@ -589,6 +644,7 @@ async function prepareAndPrint() {
   catch (error) {
 
     console.error(
+      "Print preparation failed:",
       error
     );
 
@@ -626,13 +682,29 @@ async function prepareAndPrint() {
 
 
 // =========================================================
-// OPTIMIZE ONE PHOTO
+// PROGRESS
 // =========================================================
 
-function optimizePhoto(
-  blob,
-  width,
-  height
+function updateProgress(
+  value
+) {
+
+  progressBar.style.width =
+    Math.round(
+      value
+    ) +
+    "%";
+
+}
+
+
+
+// =========================================================
+// CONVERT ORIGINAL PHOTO TO EMBEDDED JPEG
+// =========================================================
+
+function createPrintDataUrl(
+  blob
 ) {
 
   return new Promise(
@@ -644,7 +716,7 @@ function optimizePhoto(
 
         reject(
           new Error(
-            "A photo is missing its stored image data."
+            "One of the stored photographs is missing."
           )
         );
 
@@ -669,14 +741,25 @@ function optimizePhoto(
           try {
 
             /*
-              Around 1600–2000 px is plenty
-              for these A4 album placements
-              while staying far lighter than
-              the original iPhone images.
+              1400px maximum dimension is a compromise:
+
+              - much smaller than original iPhone photos
+              - sufficient for a normal home-printed album
+              - drastically easier on Safari memory
+
+              Multi-photo pages receive even more effective DPI.
             */
 
             const maxDimension =
-              1800;
+              1400;
+
+
+            const naturalWidth =
+              image.naturalWidth;
+
+
+            const naturalHeight =
+              image.naturalHeight;
 
 
             const scale =
@@ -684,8 +767,8 @@ function optimizePhoto(
                 1,
                 maxDimension /
                 Math.max(
-                  image.naturalWidth,
-                  image.naturalHeight
+                  naturalWidth,
+                  naturalHeight
                 )
               );
 
@@ -694,7 +777,7 @@ function optimizePhoto(
               Math.max(
                 1,
                 Math.round(
-                  image.naturalWidth *
+                  naturalWidth *
                   scale
                 )
               );
@@ -704,7 +787,7 @@ function optimizePhoto(
               Math.max(
                 1,
                 Math.round(
-                  image.naturalHeight *
+                  naturalHeight *
                   scale
                 )
               );
@@ -733,6 +816,23 @@ function optimizePhoto(
               );
 
 
+            /*
+              Fill white first so HEIC/JPEG transparency
+              oddities cannot become black.
+            */
+
+            context.fillStyle =
+              "#ffffff";
+
+
+            context.fillRect(
+              0,
+              0,
+              targetWidth,
+              targetHeight
+            );
+
+
             context.drawImage(
               image,
               0,
@@ -742,48 +842,46 @@ function optimizePhoto(
             );
 
 
-            canvas.toBlob(
-              function(outputBlob) {
+            /*
+              DATA URL instead of canvas.toBlob().
 
-                URL.revokeObjectURL(
-                  temporaryUrl
-                );
+              This is the important Safari printing fix.
+            */
 
-
-                image.src =
-                  "";
-
-
-                canvas.width =
-                  1;
+            const dataUrl =
+              canvas.toDataURL(
+                "image/jpeg",
+                0.76
+              );
 
 
-                canvas.height =
-                  1;
+            URL.revokeObjectURL(
+              temporaryUrl
+            );
 
 
-                if (
-                  !outputBlob
-                ) {
-
-                  reject(
-                    new Error(
-                      "Could not optimize one of the photos."
-                    )
-                  );
-
-                  return;
-
-                }
+            image.onload =
+              null;
 
 
-                resolve(
-                  outputBlob
-                );
+            image.onerror =
+              null;
 
-              },
-              "image/jpeg",
-              .82
+
+            image.src =
+              "";
+
+
+            canvas.width =
+              1;
+
+
+            canvas.height =
+              1;
+
+
+            resolve(
+              dataUrl
             );
 
           }
@@ -814,7 +912,7 @@ function optimizePhoto(
 
           reject(
             new Error(
-              "One of the stored photos could not be decoded."
+              "One of the saved photographs could not be decoded."
             )
           );
 
@@ -832,10 +930,41 @@ function optimizePhoto(
 
 
 // =========================================================
-// BUILD PRINTABLE ALBUM
+// GET PREPARED IMAGE
 // =========================================================
 
-async function buildPrintableAlbum() {
+function getPreparedImage(
+  photo
+) {
+
+  const dataUrl =
+    preparedPhotos.get(
+      photo.id
+    );
+
+
+  if (
+    !dataUrl
+  ) {
+
+    throw new Error(
+      "A prepared photograph is missing."
+    );
+
+  }
+
+
+  return dataUrl;
+
+}
+
+
+
+// =========================================================
+// BUILD PRINT ALBUM
+// =========================================================
+
+function buildPrintableAlbum() {
 
   printBook.innerHTML =
     "";
@@ -873,39 +1002,6 @@ async function buildPrintableAlbum() {
 
 
 // =========================================================
-// PHOTO URL
-// =========================================================
-
-function createOptimizedUrl(
-  photo
-) {
-
-  const blob =
-    preparedPhotos.get(
-      photo.id
-    );
-
-
-  if (
-    !blob
-  ) {
-
-    throw new Error(
-      "A prepared photo is missing."
-    );
-
-  }
-
-
-  return URL.createObjectURL(
-    blob
-  );
-
-}
-
-
-
-// =========================================================
 // PHOTO STYLE
 // =========================================================
 
@@ -915,8 +1011,7 @@ function applyPhotoStyle(
 ) {
 
   image.style.objectFit =
-    photo.fit ===
-    "cover"
+    photo.fit === "cover"
       ? "cover"
       : "contain";
 
@@ -937,12 +1032,16 @@ function applyPhotoStyle(
   image.style.transform =
     "scale(" +
     (
-      photo.zoom ||
+      Number(
+        photo.zoom
+      ) ||
       1
     ) +
     ") rotate(" +
     (
-      photo.rotation ||
+      Number(
+        photo.rotation
+      ) ||
       0
     ) +
     "deg)";
@@ -965,8 +1064,7 @@ function applyCoverStyle(
 
 
   image.style.objectFit =
-    cover.fit ===
-    "contain"
+    cover.fit === "contain"
       ? "contain"
       : "cover";
 
@@ -987,12 +1085,16 @@ function applyCoverStyle(
   image.style.transform =
     "scale(" +
     (
-      cover.zoom ||
+      Number(
+        cover.zoom
+      ) ||
       1
     ) +
     ") rotate(" +
     (
-      cover.rotation ||
+      Number(
+        cover.rotation
+      ) ||
       0
     ) +
     "deg)";
@@ -1007,7 +1109,7 @@ function applyCoverStyle(
 
 function getCoverPhoto() {
 
-  const coverId =
+  const selectedId =
     project.cover?.photoId;
 
 
@@ -1017,7 +1119,7 @@ function getCoverPhoto() {
 
         return (
           photo.id ===
-          coverId
+          selectedId
         );
 
       }
@@ -1030,7 +1132,7 @@ function getCoverPhoto() {
 
 
 // =========================================================
-// COVER PAGE
+// CREATE COVER
 // =========================================================
 
 function createCoverPage() {
@@ -1053,8 +1155,8 @@ function createCoverPage() {
     getCoverPhoto();
 
 
-  const url =
-    createOptimizedUrl(
+  const imageSource =
+    getPreparedImage(
       photo
     );
 
@@ -1111,7 +1213,7 @@ function createCoverPage() {
 
           <img
             class="cover-photo"
-            src="${url}"
+            src="${imageSource}"
           >
 
         </div>
@@ -1138,7 +1240,7 @@ function createCoverPage() {
 
         <img
           class="cover-photo"
-          src="${url}"
+          src="${imageSource}"
         >
 
       </div>
@@ -1174,7 +1276,7 @@ function createCoverPage() {
 
           <img
             class="cover-photo"
-            src="${url}"
+            src="${imageSource}"
           >
 
         </div>
@@ -1238,8 +1340,7 @@ function createContentPage(
 
 
   if (
-    group.layout ===
-    "full"
+    group.layout === "full"
   ) {
 
     createFullPhotoPage(
@@ -1247,6 +1348,7 @@ function createContentPage(
       group.photos[0],
       group.pageNumber
     );
+
 
     return page;
 
@@ -1346,7 +1448,7 @@ function createContentPage(
   }
 
 
-  const classNames = {
+  const layoutClasses = {
 
     single:
       "single-layout",
@@ -1369,7 +1471,7 @@ function createContentPage(
   container.className =
     "page-layout-container " +
     (
-      classNames[
+      layoutClasses[
         group.layout
       ] ||
       "single-layout"
@@ -1396,7 +1498,7 @@ function createContentPage(
 
 
 // =========================================================
-// PHOTO CELL
+// CREATE PHOTO CELL
 // =========================================================
 
 function createPhotoCell(
@@ -1413,7 +1515,7 @@ function createPhotoCell(
     "layout-cell";
 
 
-  const date =
+  const formattedDate =
     photo.date
       ? formatDate(
           photo.date
@@ -1426,8 +1528,8 @@ function createPhotoCell(
     "";
 
 
-  const url =
-    createOptimizedUrl(
+  const source =
+    getPreparedImage(
       photo
     );
 
@@ -1440,7 +1542,7 @@ function createPhotoCell(
 
         <img
           class="layout-photo"
-          src="${url}"
+          src="${source}"
         >
 
       </div>
@@ -1452,11 +1554,11 @@ function createPhotoCell(
       <div class="cell-date-location">
 
         ${escapeHTML(
-          date
+          formattedDate
         )}
 
         ${
-          date &&
+          formattedDate &&
           location
             ? " • "
             : ""
@@ -1495,7 +1597,7 @@ function createPhotoCell(
 
 
 // =========================================================
-// FULL PHOTO PAGE
+// FULL PAGE
 // =========================================================
 
 function createFullPhotoPage(
@@ -1504,13 +1606,13 @@ function createFullPhotoPage(
   pageNumber
 ) {
 
-  const url =
-    createOptimizedUrl(
+  const source =
+    getPreparedImage(
       photo
     );
 
 
-  const date =
+  const formattedDate =
     photo.date
       ? formatDate(
           photo.date
@@ -1526,7 +1628,7 @@ function createFullPhotoPage(
 
         <img
           class="layout-photo"
-          src="${url}"
+          src="${source}"
         >
 
       </div>
@@ -1536,11 +1638,11 @@ function createFullPhotoPage(
         <div class="full-photo-meta">
 
           ${escapeHTML(
-            date
+            formattedDate
           )}
 
           ${
-            date &&
+            formattedDate &&
             photo.location
               ? " • "
               : ""
@@ -1605,7 +1707,7 @@ function createFullPhotoPage(
 
 
 // =========================================================
-// WAIT FOR IMAGES
+// WAIT FOR PRINT IMAGES
 // =========================================================
 
 async function waitForImages() {
@@ -1628,6 +1730,19 @@ async function waitForImages() {
           0
         ) {
 
+          if (
+            image.decode
+          ) {
+
+            return image
+              .decode()
+              .catch(
+                function() {}
+              );
+
+          }
+
+
           return Promise.resolve();
 
         }
@@ -1636,11 +1751,34 @@ async function waitForImages() {
         return new Promise(
           function(resolve) {
 
-            image.onload =
-              resolve;
+            const done =
+              function() {
 
-            image.onerror =
-              resolve;
+                image.removeEventListener(
+                  "load",
+                  done
+                );
+
+                image.removeEventListener(
+                  "error",
+                  done
+                );
+
+                resolve();
+
+              };
+
+
+            image.addEventListener(
+              "load",
+              done
+            );
+
+
+            image.addEventListener(
+              "error",
+              done
+            );
 
           }
         );
@@ -1678,6 +1816,14 @@ function formatDate(
   }
 
 
+  const date =
+    new Date(
+      parts[0],
+      parts[1] - 1,
+      parts[2]
+    );
+
+
   return new Intl.DateTimeFormat(
     undefined,
     {
@@ -1686,11 +1832,7 @@ function formatDate(
       day: "numeric"
     }
   ).format(
-    new Date(
-      parts[0],
-      parts[1] - 1,
-      parts[2]
-    )
+    date
   );
 
 }
@@ -1698,7 +1840,7 @@ function formatDate(
 
 
 // =========================================================
-// ESCAPE HTML
+// HTML ESCAPE
 // =========================================================
 
 function escapeHTML(
@@ -1738,14 +1880,16 @@ function escapeHTML(
 // WAIT
 // =========================================================
 
-function wait(ms) {
+function wait(
+  milliseconds
+) {
 
   return new Promise(
     function(resolve) {
 
       setTimeout(
         resolve,
-        ms
+        milliseconds
       );
 
     }
