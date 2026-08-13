@@ -1,50 +1,67 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
+
 * {
   box-sizing: border-box;
 }
 
+
 :root {
+
   --gold: #b58a43;
+
   --gold-light: #dcc17e;
+
   --gold-dark: #76551f;
+
   --ivory: #fcf8ee;
-  --text: #2d2115;
+
+  --text: #2b2116;
+
 }
+
 
 html,
 body {
+
   margin: 0;
+
   min-height: 100%;
+
 }
 
+
 body {
+
   background:
     radial-gradient(
       circle at top,
-      #f5f0e7,
-      #e6ded1
+      #f6f1e8,
+      #dfd6c8
     );
 
-  color: var(--text);
+  color:
+    var(--text);
 
   font-family:
     "Montserrat",
     Arial,
     sans-serif;
+
 }
 
 
+
 /* =========================================================
-   TOOLBAR
+   HEADER
 ========================================================= */
 
-.toolbar {
+.topbar {
 
   min-height: 82px;
 
   padding:
-    14px 20px;
+    14px 18px;
 
   display: flex;
 
@@ -54,16 +71,17 @@ body {
 
   gap: 20px;
 
-  background: #fffaf1;
+  background:
+    rgba(255,250,241,.97);
 
   border-bottom:
     1px solid
-    rgba(181,138,67,.32);
+    rgba(181,138,67,.28);
 
 }
 
 
-.toolbar h1 {
+.topbar h1 {
 
   margin:
     3px 0 0;
@@ -73,7 +91,18 @@ body {
     Georgia,
     serif;
 
-  font-size: 23px;
+  font-size: 22px;
+
+}
+
+
+#topStatus {
+
+  color: #786b59;
+
+  font-size: 10px;
+
+  font-weight: 700;
 
 }
 
@@ -94,115 +123,64 @@ body {
 }
 
 
-.toolbar-actions {
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 14px;
-
-}
-
-
-#status {
-
-  color: #766956;
-
-  font-size: 10px;
-
-  font-weight: 600;
-
-}
-
-
-button {
-
-  border:
-    1px solid
-    #a97b32;
-
-  border-radius: 9px;
-
-  background:
-    linear-gradient(
-      135deg,
-      #8b6327,
-      #c39a4b,
-      #8b6327
-    );
-
-  color: white;
-
-  padding:
-    11px 15px;
-
-  font: inherit;
-
-  font-size: 10px;
-
-  font-weight: 700;
-
-}
-
-
-button:disabled {
-
-  opacity: .4;
-
-}
-
 
 /* =========================================================
    STATUS CARDS
 ========================================================= */
 
-.message-card {
+.status-card {
 
   width:
-    min(620px, calc(100% - 32px));
+    min(
+      620px,
+      calc(100% - 30px)
+    );
 
   margin:
-    60px auto;
+    55px auto;
 
   padding:
-    34px 24px;
+    32px 22px;
 
-  background: #fffaf1;
+  background:
+    #fffaf1;
 
   border:
     1px solid
     rgba(181,138,67,.28);
 
-  border-radius: 18px;
+  border-radius:
+    18px;
 
-  text-align: center;
+  text-align:
+    center;
 
   box-shadow:
-    0 18px 50px
-    rgba(63,43,20,.12);
+    0 18px 55px
+    rgba(66,44,20,.12);
 
 }
 
 
-.message-card h2 {
+.status-card h2 {
 
   margin:
-    12px 0 8px;
+    10px 0 8px;
 
   font-family:
     "Playfair Display",
     Georgia,
     serif;
 
-  font-size: 24px;
+  font-size: 25px;
 
 }
 
 
-.message-card p {
+.status-card p {
 
-  color: #756957;
+  color:
+    #756957;
 
   font-size: 11px;
 
@@ -211,27 +189,27 @@ button:disabled {
 }
 
 
-.warning {
-
-  color: #9a6821 !important;
-
-  font-weight: 700;
-
-}
-
-
 .hidden {
-  display: none !important;
+
+  display:
+    none !important;
+
 }
 
 
-.success {
 
-  width: 52px;
+/* =========================================================
+   ICONS
+========================================================= */
 
-  height: 52px;
+.success-icon {
 
-  margin: auto;
+  width: 54px;
+
+  height: 54px;
+
+  margin:
+    0 auto 13px;
 
   display: grid;
 
@@ -239,11 +217,13 @@ button:disabled {
 
   border-radius: 50%;
 
-  background: #edf5ec;
+  background:
+    #edf6ec;
 
-  color: #42654b;
+  color:
+    #41664a;
 
-  font-size: 25px;
+  font-size: 26px;
 
   font-weight: 700;
 
@@ -252,11 +232,12 @@ button:disabled {
 
 .spinner {
 
-  width: 40px;
+  width: 42px;
 
-  height: 40px;
+  height: 42px;
 
-  margin: auto;
+  margin:
+    0 auto;
 
   border:
     4px solid
@@ -265,7 +246,8 @@ button:disabled {
   border-top-color:
     var(--gold);
 
-  border-radius: 50%;
+  border-radius:
+    50%;
 
   animation:
     spin .85s linear infinite;
@@ -276,941 +258,273 @@ button:disabled {
 @keyframes spin {
 
   to {
-    transform: rotate(360deg);
+    transform:
+      rotate(360deg);
   }
 
 }
 
 
-.large-print-button {
 
-  margin-top: 12px;
+/* =========================================================
+   BUTTON
+========================================================= */
+
+.main-button {
+
+  margin-top:
+    14px;
 
   padding:
-    14px 20px;
+    14px 21px;
 
-  font-size: 12px;
+  border:
+    1px solid
+    #a47830;
+
+  border-radius:
+    10px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #805b22,
+      #c99f50,
+      #845d23
+    );
+
+  color:
+    white;
+
+  font:
+    inherit;
+
+  font-size:
+    12px;
+
+  font-weight:
+    700;
+
+}
+
+
+
+/* =========================================================
+   INFO
+========================================================= */
+
+.info-box {
+
+  margin:
+    18px 0;
+
+  padding:
+    13px;
+
+  border-left:
+    3px solid
+    var(--gold);
+
+  border-radius:
+    0 8px 8px 0;
+
+  background:
+    #f5e8cf;
+
+  color:
+    #6a5943;
+
+  font-size:
+    10px;
+
+  line-height:
+    1.55;
+
+  text-align:
+    left;
 
 }
 
 
 .small-note {
 
-  margin-top: 18px !important;
+  margin-top:
+    17px !important;
 
-  font-size: 9px !important;
+  font-size:
+    9px !important;
 
 }
 
 
+
+/* =========================================================
+   PROGRESS
+========================================================= */
+
 .progress-track {
 
-  width: 100%;
+  width:
+    100%;
 
-  height: 8px;
+  height:
+    9px;
 
-  margin-top: 20px;
+  margin:
+    22px 0 9px;
 
-  overflow: hidden;
+  overflow:
+    hidden;
 
-  border-radius: 999px;
+  border-radius:
+    999px;
 
-  background: #e9dfcd;
+  background:
+    #e8ddca;
 
 }
 
 
 .progress-bar {
 
-  width: 0;
+  width:
+    0%;
 
-  height: 100%;
+  height:
+    100%;
 
   background:
     linear-gradient(
       90deg,
-      #8c6326,
-      #d0aa59
+      #8e6526,
+      #d0ac5e
     );
 
-  transition: width .2s ease;
+  transition:
+    width .2s ease;
 
 }
 
 
-/* =========================================================
-   PRINT BOOK
-========================================================= */
-
-.print-book {
-
-  display: none;
-
-}
-
-
-.a4-page {
-
-  --page-bg: #fcf9f1;
-  --page-text: #292016;
-  --page-muted: #806f59;
-  --page-border: #a97d32;
-  --page-border-light: #d6b76d;
-  --page-border-dark: #76541f;
-  --photo-bg: #eee6d8;
-
-  width: 210mm;
-
-  height: 297mm;
-
-  position: relative;
-
-  overflow: hidden;
-
-  background:
-    var(--page-bg);
+#progressPercent {
 
   color:
-    var(--page-text);
+    var(--gold-dark);
+
+  font-size:
+    11px;
 
 }
 
-
-.a4-page::before {
-
-  content: "";
-
-  position: absolute;
-
-  inset: 6.5mm;
-
-  border:
-    .55mm solid
-    var(--page-border);
-
-  pointer-events: none;
-
-  z-index: 30;
-
-}
-
-
-.a4-page::after {
-
-  content: "";
-
-  position: absolute;
-
-  inset: 9mm;
-
-  border:
-    .2mm solid
-    var(--page-border-light);
-
-  pointer-events: none;
-
-  z-index: 30;
-
-}
-
-
-.theme-modern {
-
-  --page-bg: #fffefa;
-  --page-text: #181511;
-  --page-muted: #736959;
-  --page-border: #b18a46;
-  --page-border-light: #ddc88f;
-  --page-border-dark: #785a27;
-  --photo-bg: #f2eee6;
-
-}
-
-
-.theme-dark {
-
-  --page-bg: #181510;
-  --page-text: #f5eddd;
-  --page-muted: #c2aa82;
-  --page-border: #c29a50;
-  --page-border-light: #8b6a32;
-  --page-border-dark: #d3ad65;
-  --photo-bg: #24201a;
-
-}
-
-
-.theme-romantic {
-
-  --page-bg: #fff8f5;
-  --page-text: #3a2725;
-  --page-muted: #8d6863;
-  --page-border: #b08273;
-  --page-border-light: #dab8aa;
-  --page-border-dark: #8d6257;
-  --photo-bg: #f5e9e4;
-
-}
 
 
 /* =========================================================
-   PAGE HEADER
+   PRINT SETTINGS
 ========================================================= */
 
-.multi-page-inner {
+.print-settings {
 
-  position: absolute;
-
-  inset: 13mm;
-
-  display: grid;
-
-  grid-template-rows:
-    auto 1fr;
-
-  gap: 4mm;
-
-}
-
-
-.page-kicker {
-
-  min-height: 9mm;
-
-  display: flex;
-
-  justify-content: space-between;
-
-  align-items: center;
-
-  padding-bottom: 2.6mm;
-
-  border-bottom:
-    .28mm solid
-    var(--page-border-light);
-
-}
-
-
-.book-title {
-
-  font-family:
-    "Playfair Display",
-    Georgia,
-    serif;
-
-  font-size: 4.4mm;
-
-  font-weight: 600;
-
-}
-
-
-.page-number {
-
-  color:
-    var(--page-border);
-
-  font-size: 2.6mm;
-
-  font-weight: 700;
-
-  letter-spacing: .15em;
-
-}
-
-
-/* =========================================================
-   PHOTO CELLS
-========================================================= */
-
-.page-layout-container {
-  min-height: 0;
-}
-
-
-.layout-cell {
-
-  min-width: 0;
-
-  min-height: 0;
-
-  display: grid;
-
-  grid-template-rows:
-    1fr auto;
-
-  gap: 2mm;
-
-}
-
-
-.layout-photo-frame {
-
-  min-width: 0;
-
-  min-height: 0;
-
-  position: relative;
-
-  overflow: hidden;
-
-  background:
-    var(--photo-bg);
-
-  border:
-    .35mm solid
-    var(--page-border);
-
-  padding: 2mm;
-
-}
-
-
-.layout-photo-stage {
-
-  position: absolute;
-
-  inset: 2mm;
-
-  overflow: hidden;
-
-  background:
-    var(--photo-bg);
-
-}
-
-
-.layout-photo {
-
-  width: 100%;
-
-  height: 100%;
-
-  display: block;
-
-  transform-origin:
-    center;
-
-}
-
-
-.cell-caption {
-
-  min-height: 16mm;
+  margin-top:
+    20px;
 
   padding:
-    1.5mm 1mm;
+    14px;
 
-}
+  display:
+    grid;
 
-
-.cell-date-location {
-
-  color:
-    var(--page-border-dark);
-
-  font-family:
-    "Playfair Display",
-    Georgia,
-    serif;
-
-  font-size: 2.5mm;
-
-  font-weight: 600;
-
-}
-
-
-.cell-description {
-
-  margin-top: 1mm;
-
-  color:
-    var(--page-text);
-
-  font-family:
-    "Cormorant Garamond",
-    Georgia,
-    serif;
-
-  font-size: 3.4mm;
-
-  line-height: 1.25;
-
-  overflow: hidden;
-
-}
-
-
-/* =========================================================
-   SINGLE
-========================================================= */
-
-.single-layout {
-
-  height: 100%;
-
-  display: grid;
-
-  grid-template-rows:
-    1fr auto;
-
-  gap: 3mm;
-
-}
-
-
-.single-layout
-.cell-caption {
-
-  min-height: 30mm;
-
-  padding:
-    3mm 6mm;
-
-  border-top:
-    .25mm solid
-    var(--page-border-light);
-
-}
-
-
-.single-layout
-.cell-date-location {
-
-  font-size: 3.3mm;
-
-}
-
-
-.single-layout
-.cell-description {
-
-  margin-top: 3mm;
-
-  font-size: 4.4mm;
-
-  line-height: 1.45;
-
-}
-
-
-/* =========================================================
-   TWO SIDE
-========================================================= */
-
-.two-horizontal-layout {
-
-  height: 100%;
-
-  display: grid;
-
-  grid-template-columns:
-    1fr 1fr;
-
-  gap: 4mm;
-
-}
-
-
-/* =========================================================
-   TWO STACKED
-========================================================= */
-
-.two-vertical-layout {
-
-  height: 100%;
-
-  display: grid;
-
-  grid-template-rows:
-    1fr 1fr;
-
-  gap: 4mm;
-
-}
-
-
-.two-vertical-layout
-.layout-cell {
-
-  grid-template-columns:
-    1.35fr .65fr;
-
-  grid-template-rows:
-    1fr;
-
-  gap: 3mm;
-
-}
-
-
-/* =========================================================
-   THREE
-========================================================= */
-
-.three-featured-layout {
-
-  height: 100%;
-
-  display: grid;
-
-  grid-template-columns:
-    1.3fr .7fr;
-
-  grid-template-rows:
-    1fr 1fr;
-
-  gap: 4mm;
-
-}
-
-
-.three-featured-layout
-.layout-cell:first-child {
-
-  grid-row:
-    1 / 3;
-
-}
-
-
-/* =========================================================
-   FOUR
-========================================================= */
-
-.four-grid-layout {
-
-  height: 100%;
-
-  display: grid;
-
-  grid-template-columns:
-    1fr 1fr;
-
-  grid-template-rows:
-    1fr 1fr;
-
-  gap: 4mm;
-
-}
-
-
-/* =========================================================
-   SCRAPBOOK
-========================================================= */
-
-.scrapbook-layout {
-
-  height: 100%;
-
-  position: relative;
-
-}
-
-
-.scrapbook-card {
-
-  position: absolute;
-
-  width: 85mm;
-
-  height: 105mm;
-
-  padding: 4mm;
-
-  background: #fffdf8;
+  gap:
+    5px;
 
   border:
-    .3mm solid
-    var(--page-border);
+    1px solid
+    #dfcfad;
 
-}
-
-
-.scrapbook-card:nth-child(1) {
-
-  top: 10mm;
-
-  left: 8mm;
-
-  transform: rotate(-4deg);
-
-}
-
-
-.scrapbook-card:nth-child(2) {
-
-  top: 54mm;
-
-  right: 6mm;
-
-  transform: rotate(4deg);
-
-}
-
-
-.scrapbook-card:nth-child(3) {
-
-  bottom: 4mm;
-
-  left: 20mm;
-
-  transform: rotate(-2deg);
-
-}
-
-
-.scrapbook-card
-.layout-photo-stage {
-
-  position: relative;
-
-  inset: auto;
-
-  height: 72mm;
-
-}
-
-
-/* =========================================================
-   FULL PHOTO
-========================================================= */
-
-.full-photo-layout {
-
-  position: absolute;
-
-  inset: 11mm;
-
-  overflow: hidden;
-
-  border:
-    .4mm solid
-    var(--page-border);
-
-}
-
-
-.full-photo-layout
-.layout-photo-stage {
-
-  position: absolute;
-
-  inset: 0;
-
-}
-
-
-.full-photo-overlay {
-
-  position: absolute;
-
-  left: 0;
-
-  right: 0;
-
-  bottom: 0;
-
-  padding:
-    20mm 9mm 8mm;
-
-  color: white;
+  border-radius:
+    10px;
 
   background:
-    linear-gradient(
-      to top,
-      rgba(15,10,5,.84),
-      transparent
-    );
+    #fffdf8;
+
+  color:
+    #65553f;
+
+  font-size:
+    10px;
 
 }
 
 
-.full-photo-meta {
+.print-settings strong {
 
-  color: #e5c778;
+  margin-bottom:
+    4px;
 
-  font-size: 2.8mm;
-
-  font-weight: 700;
-
-}
-
-
-.full-photo-description {
-
-  margin-top: 2mm;
-
-  font-family:
-    "Cormorant Garamond",
-    Georgia,
-    serif;
-
-  font-size: 5.1mm;
-
-  font-style: italic;
+  color:
+    #48331c;
 
 }
+
 
 
 /* =========================================================
-   COVER
+   ERROR
 ========================================================= */
 
-.cover-photo {
+.error-card {
 
-  width: 100%;
-
-  height: 100%;
-
-  object-fit: cover;
-
-  display: block;
-
-  transform-origin: center;
+  border-color:
+    #d8a7a7;
 
 }
 
 
-.cover-editorial-inner {
-
-  position: absolute;
-
-  inset: 13mm;
-
-  display: grid;
-
-  grid-template-rows:
-    1fr auto;
-
-  gap: 7mm;
-
-}
-
-
-.cover-editorial-photo {
-
-  position: relative;
-
-  overflow: hidden;
-
-  border:
-    .4mm solid
-    var(--page-border);
-
-}
-
-
-.cover-editorial-text {
-
-  text-align: center;
-
-  padding-top: 5mm;
-
-  border-top:
-    .35mm solid
-    var(--page-border);
-
-}
-
-
-.cover-main-title {
-
-  margin: 0;
-
-  font-family:
-    "Playfair Display",
-    Georgia,
-    serif;
-
-  font-size: 11mm;
-
-}
-
-
-.cover-subtitle {
-
-  margin-top: 3mm;
-
-  font-family:
-    "Cormorant Garamond",
-    Georgia,
-    serif;
-
-  font-size: 4.8mm;
-
-  font-style: italic;
-
-}
-
-
-.cover-date {
-
-  margin-top: 4mm;
+.error-card h2 {
 
   color:
-    var(--page-border);
-
-  font-size: 2.7mm;
+    #8c3333;
 
 }
 
 
-.cover-minimal-inner {
 
-  position: absolute;
+/* =========================================================
+   FLAT BOOK
+========================================================= */
 
-  inset: 13mm;
+.flat-book {
 
-  display: grid;
-
-  grid-template-rows:
-    auto 1fr auto;
-
-  gap: 8mm;
+  display:
+    none;
 
 }
 
 
-.cover-minimal-top {
+.flat-page {
 
-  padding-top: 12mm;
+  display:
+    block;
 
-  text-align: center;
+  width:
+    210mm;
 
-}
+  height:
+    297mm;
 
+  object-fit:
+    fill;
 
-.cover-minimal-title {
+  margin:
+    0;
 
-  font-family:
-    "Playfair Display",
-    Georgia,
-    serif;
-
-  font-size: 13mm;
-
-}
-
-
-.cover-minimal-subtitle {
-
-  margin-top: 4mm;
-
-  font-family:
-    "Cormorant Garamond",
-    Georgia,
-    serif;
-
-  font-size: 4.7mm;
-
-  font-style: italic;
-
-}
-
-
-.cover-minimal-photo {
-
-  position: relative;
-
-  overflow: hidden;
-
-  border:
-    .35mm solid
-    var(--page-border);
-
-}
-
-
-.cover-minimal-date {
-
-  text-align: center;
-
-  color:
-    var(--page-border);
-
-}
-
-
-.cover-full-background {
-
-  position: absolute;
-
-  inset: 0;
-
-  overflow: hidden;
-
-}
-
-
-.cover-full-background::after {
-
-  content: "";
-
-  position: absolute;
-
-  inset: 0;
+  padding:
+    0;
 
   background:
-    linear-gradient(
-      to top,
-      rgba(10,7,4,.84),
-      transparent 65%
-    );
+    white;
 
 }
 
-
-.cover-full-content {
-
-  position: absolute;
-
-  left: 16mm;
-
-  right: 16mm;
-
-  bottom: 20mm;
-
-  z-index: 3;
-
-  color: white;
-
-}
-
-
-.cover-full-title {
-
-  font-family:
-    "Playfair Display";
-
-  font-size: 14mm;
-
-}
-
-
-.cover-full-subtitle {
-
-  margin-top: 4mm;
-
-  font-family:
-    "Cormorant Garamond";
-
-  font-size: 5mm;
-
-  font-style: italic;
-
-}
-
-
-.cover-full-date {
-
-  margin-top: 5mm;
-
-  color: #e0c176;
-
-}
 
 
 /* =========================================================
@@ -1219,53 +533,105 @@ button:disabled {
 
 @page {
 
-  size: A4 portrait;
+  size:
+    A4 portrait;
 
-  margin: 0;
+  margin:
+    0;
 
 }
 
 
 @media print {
 
-  .no-print {
-    display: none !important;
-  }
-
   html,
   body {
 
-    margin: 0 !important;
+    margin:
+      0 !important;
 
-    padding: 0 !important;
+    padding:
+      0 !important;
 
-    background: white !important;
+    width:
+      210mm !important;
 
-  }
-
-  .print-book {
-
-    display: block !important;
-
-    width: 210mm !important;
-
-    margin: 0 !important;
-
-    padding: 0 !important;
+    background:
+      white !important;
 
   }
 
-  .a4-page {
 
-    width: 210mm !important;
+  .no-print {
 
-    height: 297mm !important;
+    display:
+      none !important;
 
-    margin: 0 !important;
+  }
 
-    box-shadow: none !important;
 
-    break-after: page !important;
+  main {
+
+    margin:
+      0 !important;
+
+    padding:
+      0 !important;
+
+  }
+
+
+  .flat-book {
+
+    display:
+      block !important;
+
+    width:
+      210mm !important;
+
+    margin:
+      0 !important;
+
+    padding:
+      0 !important;
+
+  }
+
+
+  .flat-page {
+
+    display:
+      block !important;
+
+    width:
+      210mm !important;
+
+    height:
+      297mm !important;
+
+    min-width:
+      210mm !important;
+
+    min-height:
+      297mm !important;
+
+    max-width:
+      210mm !important;
+
+    max-height:
+      297mm !important;
+
+    margin:
+      0 !important;
+
+    padding:
+      0 !important;
+
+    border:
+      0 !important;
+
+    break-after:
+      page !important;
 
     page-break-after:
       always !important;
@@ -1284,7 +650,8 @@ button:disabled {
 
   }
 
-  .a4-page:last-child {
+
+  .flat-page:last-child {
 
     break-after:
       auto !important;

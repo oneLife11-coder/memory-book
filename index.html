@@ -1,104 +1,250 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Memory Book - Emergency Print</title>
-  <link rel="stylesheet" href="styles.css">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Memory Book Print Recovery</title>
+
+  <link
+    rel="stylesheet"
+    href="styles.css"
+  >
+
 </head>
+
 
 <body>
 
-  <header class="toolbar no-print">
+
+  <header class="topbar no-print">
 
     <div>
-      <p class="eyebrow">MEMORY BOOK RECOVERY</p>
-      <h1>Emergency Album Print</h1>
-    </div>
 
-    <div class="toolbar-actions">
+      <p class="eyebrow">
+        MEMORY BOOK RECOVERY
+      </p>
 
-      <span id="status">
-        Loading your album...
-      </span>
-
-      <button
-        id="printBtn"
-        type="button"
-        disabled
-      >
-        Prepare & Print Album
-      </button>
+      <h1>
+        iPhone Album Printer
+      </h1>
 
     </div>
+
+
+    <span id="topStatus">
+      Loading...
+    </span>
 
   </header>
 
 
+
   <main>
+
+
+    <!-- ===============================================
+         LOADING
+    ================================================ -->
 
     <section
       id="loadingCard"
-      class="message-card no-print"
+      class="status-card no-print"
     >
 
       <div class="spinner"></div>
 
       <h2>
-        Recovering your existing album
+        Recovering your album
       </h2>
 
-      <p id="loadingText">
-        Reading your photos and settings from this iPhone.
+      <p>
+        Reading the album already saved in this Safari browser.
       </p>
 
-      <p class="warning">
+      <strong>
         Do not clear Safari website data.
-      </p>
+      </strong>
 
     </section>
 
 
+
+    <!-- ===============================================
+         READY
+    ================================================ -->
+
     <section
       id="readyCard"
-      class="message-card no-print hidden"
+      class="status-card no-print hidden"
     >
 
-      <div class="success">
+      <div class="success-icon">
         ✓
       </div>
 
-      <h2>
-        Album recovered
+      <p class="eyebrow">
+        ALBUM FOUND
+      </p>
+
+      <h2 id="albumTitle">
+        Memory Book
       </h2>
 
       <p id="albumSummary">
       </p>
 
+
+      <div class="info-box">
+
+        This version converts every finished album page into
+        one flattened JPEG before Safari opens the print screen.
+
+      </div>
+
+
       <button
-        id="printBtnLarge"
+        id="prepareBtn"
+        class="main-button"
         type="button"
-        class="large-print-button"
       >
-        Prepare & Print Album
+        Prepare Album for Printing
       </button>
 
+
       <p class="small-note">
-        Preparation may take a little while because the site is making
-        smaller print-safe copies of your original photos before opening
-        Safari's print screen.
+
+        Keep Safari open while the pages are being prepared.
+
       </p>
 
     </section>
 
 
+
+    <!-- ===============================================
+         PROGRESS
+    ================================================ -->
+
+    <section
+      id="progressCard"
+      class="status-card no-print hidden"
+    >
+
+      <p class="eyebrow">
+        BUILDING PRINT PAGES
+      </p>
+
+      <h2>
+        Preparing your album
+      </h2>
+
+      <p id="progressText">
+        Starting...
+      </p>
+
+
+      <div class="progress-track">
+
+        <div
+          id="progressBar"
+          class="progress-bar"
+        ></div>
+
+      </div>
+
+
+      <strong id="progressPercent">
+        0%
+      </strong>
+
+
+      <p class="small-note">
+
+        Each page is being flattened so Safari only needs
+        to print one simple image per A4 page.
+
+      </p>
+
+    </section>
+
+
+
+    <!-- ===============================================
+         PRINT READY
+    ================================================ -->
+
+    <section
+      id="printReadyCard"
+      class="status-card no-print hidden"
+    >
+
+      <div class="success-icon">
+        ✓
+      </div>
+
+      <p class="eyebrow">
+        READY TO PRINT
+      </p>
+
+      <h2>
+        Album pages are ready
+      </h2>
+
+      <p id="printReadySummary">
+      </p>
+
+
+      <button
+        id="openPrintBtn"
+        class="main-button"
+        type="button"
+      >
+        Open Print Screen
+      </button>
+
+
+      <div class="print-settings">
+
+        <strong>
+          On the next screen choose:
+        </strong>
+
+        <span>
+          Paper Size: A4
+        </span>
+
+        <span>
+          Orientation: Portrait
+        </span>
+
+        <span>
+          Scaling: 100%
+        </span>
+
+      </div>
+
+    </section>
+
+
+
+    <!-- ===============================================
+         ERROR
+    ================================================ -->
+
     <section
       id="errorCard"
-      class="message-card error-card no-print hidden"
+      class="status-card error-card no-print hidden"
     >
 
       <h2>
-        Album could not be opened
+        Something went wrong
       </h2>
 
       <p id="errorText">
@@ -107,42 +253,23 @@
     </section>
 
 
+
+    <!-- ===============================================
+         FLATTENED PRINT PAGES
+    ================================================ -->
+
     <section
-      id="progressCard"
-      class="message-card no-print hidden"
-    >
+      id="flatBook"
+      class="flat-book"
+    ></section>
 
-      <h2>
-        Preparing printable album
-      </h2>
-
-      <p id="progressText">
-        Preparing...
-      </p>
-
-      <div class="progress-track">
-        <div
-          id="progressBar"
-          class="progress-bar"
-        ></div>
-      </div>
-
-      <p class="small-note">
-        Keep Safari open until the print screen appears.
-      </p>
-
-    </section>
-
-
-    <div
-      id="printBook"
-      class="print-book"
-    ></div>
 
   </main>
 
 
   <script src="app.js"></script>
 
+
 </body>
+
 </html>
