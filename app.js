@@ -1,24 +1,15 @@
 // =========================================================
 // MEMORY BOOK CREATOR
-// V6 + V7 FINAL EDITION
+// MOBILE RECOVERY EDITION
 //
-// FEATURES
-// - Autosave
-// - Multiple layouts
-// - Luxury cover
-// - Cover crop / zoom / position / rotation
-// - Photo crop / zoom / position / rotation
-// - Final preview
-// - Preflight album checker
-// - Low-resolution warnings
-// - Missing metadata warnings
-// - Incomplete layout warnings
-// - Native binary backup
-// - Restore entire album
-// - Print preparation
-// - Font readiness
-// - Image readiness
-// - A4 PDF optimization
+// IMPORTANT:
+// - Keeps existing IndexedDB album data
+// - Does NOT render the entire album at once
+// - Generates lightweight thumbnails
+// - Loads original photos only for the current preview page
+// - Frees full-resolution image URLs when changing pages
+// - Keeps backup / restore
+// - Keeps layouts and cover settings
 // =========================================================
 
 
@@ -30,93 +21,52 @@
 const LAYOUTS = {
 
   single: {
-
     count: 1,
-
-    label:
-      "1 Photo — Luxury",
-
+    label: "1 Photo — Luxury",
     description:
       "One large photograph with date, location and description."
-
   },
-
 
   full: {
-
     count: 1,
-
-    label:
-      "1 Photo — Full Page",
-
+    label: "1 Photo — Full Page",
     description:
       "A dramatic full-page photograph with information overlaid at the bottom."
-
   },
-
 
   "two-horizontal": {
-
     count: 2,
-
-    label:
-      "2 Photos — Side by Side",
-
+    label: "2 Photos — Side by Side",
     description:
       "This photo and the next photo share one A4 page."
-
   },
-
 
   "two-vertical": {
-
     count: 2,
-
-    label:
-      "2 Photos — Stacked",
-
+    label: "2 Photos — Stacked",
     description:
       "Two photographs stacked vertically on one page."
-
   },
-
 
   "three-featured": {
-
     count: 3,
-
-    label:
-      "3 Photos — Featured",
-
+    label: "3 Photos — Featured",
     description:
       "One large featured photo with two supporting photos."
-
   },
-
 
   "four-grid": {
-
     count: 4,
-
-    label:
-      "4 Photos — Grid",
-
+    label: "4 Photos — Grid",
     description:
       "Four photographs arranged in a balanced luxury grid."
-
   },
 
-
   scrapbook: {
-
     count: 3,
-
-    label:
-      "3 Photos — Scrapbook",
-
+    label: "3 Photos — Scrapbook",
     description:
       "Three overlapping photo-card style memories."
-
   }
 
 };
@@ -133,49 +83,36 @@ function createDefaultState() {
 
     photos: [],
 
-    bookTitle:
-      "Our Memory Book",
+    bookTitle: "Our Memory Book",
 
-    theme:
-      "classic",
+    theme: "classic",
 
-    showPageNumbers:
-      true,
+    showPageNumbers: true,
 
     cover: {
 
-      enabled:
-        true,
+      enabled: true,
 
-      title:
-        "Our Memory Book",
+      title: "Our Memory Book",
 
       subtitle:
         "A collection of unforgettable moments",
 
-      dateRange:
-        "",
+      dateRange: "",
 
-      photoId:
-        "",
+      photoId: "",
 
-      style:
-        "editorial",
+      style: "editorial",
 
-      fit:
-        "cover",
+      fit: "cover",
 
-      zoom:
-        1,
+      zoom: 1,
 
-      positionX:
-        50,
+      positionX: 50,
 
-      positionY:
-        50,
+      positionY: 50,
 
-      rotation:
-        0
+      rotation: 0
 
     }
 
@@ -189,68 +126,56 @@ let state =
   createDefaultState();
 
 
-let draggedPhotoId =
-  null;
 
+// =========================================================
+// RUNTIME STATE
+// =========================================================
 
-let saveTimer =
-  null;
+let saveTimer = null;
 
+let draggedPhotoId = null;
 
-let finalPreviewPages =
-  [];
+let currentPreviewIndex = 0;
 
+let finalPreviewIndex = 0;
 
-let finalPreviewIndex =
-  0;
+let finalPreviewPages = [];
+
+let thumbnailGenerationRunning = false;
+
+let runtimeUrls = new Set();
 
 
 
 // =========================================================
-// DOM ELEMENTS
+// ELEMENTS
 // =========================================================
 
 const elements = {
 
   photoPicker:
-    document.getElementById(
-      "photoPicker"
-    ),
+    document.getElementById("photoPicker"),
 
   restorePicker:
-    document.getElementById(
-      "restorePicker"
-    ),
+    document.getElementById("restorePicker"),
 
   addPhotosBtn:
-    document.getElementById(
-      "addPhotosBtn"
-    ),
+    document.getElementById("addPhotosBtn"),
 
   emptyAddBtn:
-    document.getElementById(
-      "emptyAddBtn"
-    ),
+    document.getElementById("emptyAddBtn"),
 
   newBookBtn:
-    document.getElementById(
-      "newBookBtn"
-    ),
+    document.getElementById("newBookBtn"),
 
   preflightBtn:
-    document.getElementById(
-      "preflightBtn"
-    ),
+    document.getElementById("preflightBtn"),
 
   backupBtn:
-    document.getElementById(
-      "backupBtn"
-    ),
+    document.getElementById("backupBtn"),
 
   restoreBtn:
-    document.getElementById(
-      "restoreBtn"
-    ),
+    document.getElementById("restoreBtn"),
 
   backupBtnSecondary:
     document.getElementById(
@@ -268,24 +193,16 @@ const elements = {
     ),
 
   printBtn:
-    document.getElementById(
-      "printBtn"
-    ),
+    document.getElementById("printBtn"),
 
   saveStatus:
-    document.getElementById(
-      "saveStatus"
-    ),
+    document.getElementById("saveStatus"),
 
   bookTitle:
-    document.getElementById(
-      "bookTitle"
-    ),
+    document.getElementById("bookTitle"),
 
   themeSelect:
-    document.getElementById(
-      "themeSelect"
-    ),
+    document.getElementById("themeSelect"),
 
   showPageNumbers:
     document.getElementById(
@@ -293,9 +210,7 @@ const elements = {
     ),
 
   coverEnabled:
-    document.getElementById(
-      "coverEnabled"
-    ),
+    document.getElementById("coverEnabled"),
 
   coverSettingsFields:
     document.getElementById(
@@ -303,9 +218,7 @@ const elements = {
     ),
 
   coverTitle:
-    document.getElementById(
-      "coverTitle"
-    ),
+    document.getElementById("coverTitle"),
 
   coverSubtitle:
     document.getElementById(
@@ -323,19 +236,13 @@ const elements = {
     ),
 
   coverStyle:
-    document.getElementById(
-      "coverStyle"
-    ),
+    document.getElementById("coverStyle"),
 
   coverFit:
-    document.getElementById(
-      "coverFit"
-    ),
+    document.getElementById("coverFit"),
 
   coverZoom:
-    document.getElementById(
-      "coverZoom"
-    ),
+    document.getElementById("coverZoom"),
 
   coverZoomValue:
     document.getElementById(
@@ -383,9 +290,7 @@ const elements = {
     ),
 
   photoCount:
-    document.getElementById(
-      "photoCount"
-    ),
+    document.getElementById("photoCount"),
 
   emptyEditorState:
     document.getElementById(
@@ -393,9 +298,7 @@ const elements = {
     ),
 
   bookPreview:
-    document.getElementById(
-      "bookPreview"
-    ),
+    document.getElementById("bookPreview"),
 
   pageCountDisplay:
     document.getElementById(
@@ -406,9 +309,6 @@ const elements = {
     document.getElementById(
       "photoEditorTemplate"
     ),
-
-
-  // PREFLIGHT
 
   preflightModal:
     document.getElementById(
@@ -444,9 +344,6 @@ const elements = {
     document.getElementById(
       "preflightIssueCount"
     ),
-
-
-  // FINAL PREVIEW
 
   finalPreview:
     document.getElementById(
@@ -513,89 +410,70 @@ const elements = {
 
 
 // =========================================================
-// INDEXEDDB
+// DATABASE
 // =========================================================
 
 const DATABASE_NAME =
   "MemoryBookCreator";
 
+const DATABASE_VERSION = 1;
 
-const DATABASE_VERSION =
-  1;
+const STORE_NAME = "projects";
 
-
-const STORE_NAME =
-  "projects";
-
-
-const PROJECT_KEY =
-  "current-project";
+const PROJECT_KEY = "current-project";
 
 
 
 // =========================================================
-// BACKUP FILE FORMAT
+// BACKUP
 // =========================================================
 
 const BACKUP_MAGIC =
   "MEMORYBOOK7\n";
 
-
-const BACKUP_VERSION =
-  7;
+const BACKUP_VERSION = 7;
 
 
 
 // =========================================================
-// OPEN DATABASE
+// DEVICE CHECK
+// =========================================================
+
+function isIOSDevice() {
+
+  return /iPhone|iPad|iPod/i.test(
+    navigator.userAgent
+  );
+
+}
+
+
+
+// =========================================================
+// DATABASE OPEN
 // =========================================================
 
 function openDatabase() {
 
   return new Promise(
-
     function(resolve, reject) {
-
-
-      if (
-        !window.indexedDB
-      ) {
-
-        reject(
-          new Error(
-            "IndexedDB is not available."
-          )
-        );
-
-        return;
-
-      }
-
 
       const request =
         indexedDB.open(
-
           DATABASE_NAME,
-
           DATABASE_VERSION
-
         );
-
 
       request.onupgradeneeded =
         function(event) {
 
-
           const database =
             event.target.result;
 
-
           if (
-            !database
-              .objectStoreNames
-              .contains(
-                STORE_NAME
-              )
+            !database.objectStoreNames.contains(
+              STORE_NAME
+            )
           ) {
 
             database.createObjectStore(
@@ -606,7 +484,6 @@ function openDatabase() {
 
         };
 
-
       request.onsuccess =
         function() {
 
@@ -615,7 +492,6 @@ function openDatabase() {
           );
 
         };
-
 
       request.onerror =
         function() {
@@ -627,7 +503,6 @@ function openDatabase() {
         };
 
     }
-
   );
 
 }
@@ -642,90 +517,24 @@ async function saveProject() {
 
   try {
 
-
     setSaveStatus(
       "Saving...",
       "saving"
     );
 
-
     const database =
       await openDatabase();
 
-
     const transaction =
       database.transaction(
-
         STORE_NAME,
-
         "readwrite"
-
       );
-
 
     const store =
       transaction.objectStore(
         STORE_NAME
       );
-
-
-
-    const storedPhotos =
-      state.photos.map(
-
-        function(photo) {
-
-          return {
-
-            id:
-              photo.id,
-
-            fileName:
-              photo.fileName,
-
-            width:
-              photo.width,
-
-            height:
-              photo.height,
-
-            date:
-              photo.date,
-
-            location:
-              photo.location,
-
-            description:
-              photo.description,
-
-            fit:
-              photo.fit,
-
-            zoom:
-              photo.zoom,
-
-            positionX:
-              photo.positionX,
-
-            positionY:
-              photo.positionY,
-
-            rotation:
-              photo.rotation,
-
-            pageLayout:
-              photo.pageLayout,
-
-            blob:
-              photo.file
-
-          };
-
-        }
-
-      );
-
-
 
     const project = {
 
@@ -738,15 +547,62 @@ async function saveProject() {
       showPageNumbers:
         state.showPageNumbers,
 
-      cover:
-        {
-
-          ...state.cover
-
-        },
+      cover: {
+        ...state.cover
+      },
 
       photos:
-        storedPhotos,
+        state.photos.map(
+          function(photo) {
+
+            return {
+
+              id:
+                photo.id,
+
+              fileName:
+                photo.fileName,
+
+              width:
+                photo.width,
+
+              height:
+                photo.height,
+
+              date:
+                photo.date,
+
+              location:
+                photo.location,
+
+              description:
+                photo.description,
+
+              fit:
+                photo.fit,
+
+              zoom:
+                photo.zoom,
+
+              positionX:
+                photo.positionX,
+
+              positionY:
+                photo.positionY,
+
+              rotation:
+                photo.rotation,
+
+              pageLayout:
+                photo.pageLayout,
+
+              blob:
+                photo.file
+
+            };
+
+          }
+        ),
 
       savedAt:
         Date.now()
@@ -754,25 +610,17 @@ async function saveProject() {
     };
 
 
-
     store.put(
-
       project,
-
       PROJECT_KEY
-
     );
 
 
-
     await new Promise(
-
       function(resolve, reject) {
-
 
         transaction.oncomplete =
           resolve;
-
 
         transaction.onerror =
           function() {
@@ -784,7 +632,6 @@ async function saveProject() {
           };
 
       }
-
     );
 
 
@@ -800,12 +647,10 @@ async function saveProject() {
 
   catch (error) {
 
-
     console.error(
       "Save error:",
       error
     );
-
 
     setSaveStatus(
       "Autosave unavailable",
@@ -819,7 +664,7 @@ async function saveProject() {
 
 
 // =========================================================
-// SCHEDULE AUTOSAVE
+// AUTOSAVE
 // =========================================================
 
 function scheduleSave() {
@@ -828,20 +673,15 @@ function scheduleSave() {
     saveTimer
   );
 
-
   setSaveStatus(
     "Saving...",
     "saving"
   );
 
-
   saveTimer =
     setTimeout(
-
       saveProject,
-
-      300
-
+      500
     );
 
 }
@@ -849,12 +689,17 @@ function scheduleSave() {
 
 
 // =========================================================
-// LOAD PROJECT
+// LOAD EXISTING PROJECT
 // =========================================================
 
 async function loadProject() {
 
   try {
+
+    setSaveStatus(
+      "Recovering album...",
+      "saving"
+    );
 
 
     const database =
@@ -863,11 +708,8 @@ async function loadProject() {
 
     const transaction =
       database.transaction(
-
         STORE_NAME,
-
         "readonly"
-
       );
 
 
@@ -881,12 +723,9 @@ async function loadProject() {
         );
 
 
-
     const project =
       await new Promise(
-
         function(resolve, reject) {
-
 
           request.onsuccess =
             function() {
@@ -896,7 +735,6 @@ async function loadProject() {
               );
 
             };
-
 
           request.onerror =
             function() {
@@ -908,12 +746,10 @@ async function loadProject() {
             };
 
         }
-
       );
 
 
     database.close();
-
 
 
     if (!project) {
@@ -928,13 +764,14 @@ async function loadProject() {
     }
 
 
+    releaseAllRuntimeUrls();
 
-    revokeAllPhotoURLs();
+
+    releaseAllThumbnailUrls();
 
 
     state =
       createDefaultState();
-
 
 
     state.bookTitle =
@@ -951,65 +788,63 @@ async function loadProject() {
       project.showPageNumbers !== false;
 
 
-
     if (
       project.cover
     ) {
 
       state.cover = {
-
         ...state.cover,
-
         ...project.cover
-
       };
 
     }
 
 
-
     normalizeCover();
-
 
 
     state.photos =
       (project.photos || [])
         .map(
-
           function(savedPhoto) {
-
-
-            const url =
-              URL.createObjectURL(
-                savedPhoto.blob
-              );
-
 
             const photo = {
 
               id:
-                savedPhoto.id,
+                savedPhoto.id ||
+                createID(),
 
               fileName:
-                savedPhoto.fileName,
+                savedPhoto.fileName ||
+                "Photo",
 
               width:
-                savedPhoto.width,
+                numberOr(
+                  savedPhoto.width,
+                  0
+                ),
 
               height:
-                savedPhoto.height,
+                numberOr(
+                  savedPhoto.height,
+                  0
+                ),
 
               date:
-                savedPhoto.date || "",
+                savedPhoto.date ||
+                "",
 
               location:
-                savedPhoto.location || "",
+                savedPhoto.location ||
+                "",
 
               description:
-                savedPhoto.description || "",
+                savedPhoto.description ||
+                "",
 
               fit:
-                savedPhoto.fit || "contain",
+                savedPhoto.fit ||
+                "contain",
 
               zoom:
                 numberOr(
@@ -1039,16 +874,17 @@ async function loadProject() {
                 LAYOUTS[
                   savedPhoto.pageLayout
                 ]
-
                   ? savedPhoto.pageLayout
-
                   : "single",
 
               file:
                 savedPhoto.blob,
 
-              url:
-                url
+              thumbUrl:
+                "",
+
+              runtimeUrl:
+                ""
 
             };
 
@@ -1061,54 +897,49 @@ async function loadProject() {
             return photo;
 
           }
-
         );
-
 
 
     ensureCoverPhoto();
 
 
+    currentPreviewIndex =
+      0;
+
+
     syncControls();
 
 
-    renderEverything();
+    renderEditorShell();
+
+
+    renderCurrentPreviewPage();
 
 
     setSaveStatus(
-      "Restored",
+      "Album recovered",
       "saved"
     );
 
 
+    // Generate thumbnails slowly,
+    // one at a time after the album UI is usable.
     setTimeout(
-
-      function() {
-
-        setSaveStatus(
-          "Saved",
-          "saved"
-        );
-
-      },
-
-      1000
-
+      generateMissingThumbnailsSequentially,
+      300
     );
 
   }
 
   catch (error) {
 
-
     console.error(
       "Load error:",
       error
     );
 
-
     setSaveStatus(
-      "Autosave unavailable",
+      "Recovery failed",
       "error"
     );
 
@@ -1119,7 +950,7 @@ async function loadProject() {
 
 
 // =========================================================
-// BASIC HELPERS
+// HELPERS
 // =========================================================
 
 function numberOr(
@@ -1130,11 +961,10 @@ function numberOr(
   const number =
     Number(value);
 
-
-  return Number.isFinite(number)
-
+  return Number.isFinite(
+    number
+  )
     ? number
-
     : fallback;
 
 }
@@ -1143,19 +973,16 @@ function numberOr(
 
 function clamp(
   value,
-  minimum,
-  maximum
+  min,
+  max
 ) {
 
   return Math.min(
-
-    maximum,
-
+    max,
     Math.max(
-      minimum,
+      min,
       value
     )
-
   );
 
 }
@@ -1163,23 +990,21 @@ function clamp(
 
 
 function normalizeRotation(
-  rotation
+  value
 ) {
 
-  let value =
-    rotation % 360;
-
+  let result =
+    value % 360;
 
   if (
-    value < 0
+    result < 0
   ) {
 
-    value += 360;
+    result += 360;
 
   }
 
-
-  return value;
+  return result;
 
 }
 
@@ -1196,17 +1021,12 @@ function createID() {
 
   }
 
-
   return (
-
     Date.now() +
-
     "-" +
-
     Math.random()
       .toString(16)
       .slice(2)
-
   );
 
 }
@@ -1217,6 +1037,15 @@ function setSaveStatus(
   text,
   className
 ) {
+
+  if (
+    !elements.saveStatus
+  ) {
+
+    return;
+
+  }
+
 
   elements.saveStatus.textContent =
     text;
@@ -1320,9 +1149,7 @@ function normalizeCover() {
   state.cover.fit =
     state.cover.fit ===
     "contain"
-
       ? "contain"
-
       : "cover";
 
 
@@ -1372,7 +1199,508 @@ function normalizeCover() {
 
 
 // =========================================================
-// PHOTO UPLOAD
+// ORIGINAL IMAGE URL MANAGEMENT
+// =========================================================
+
+function getRuntimePhotoUrl(
+  photo
+) {
+
+  if (
+    photo.runtimeUrl
+  ) {
+
+    return photo.runtimeUrl;
+
+  }
+
+
+  photo.runtimeUrl =
+    URL.createObjectURL(
+      photo.file
+    );
+
+
+  runtimeUrls.add(
+    photo.runtimeUrl
+  );
+
+
+  return photo.runtimeUrl;
+
+}
+
+
+
+function releasePhotoRuntimeUrl(
+  photo
+) {
+
+  if (
+    !photo ||
+    !photo.runtimeUrl
+  ) {
+
+    return;
+
+  }
+
+
+  URL.revokeObjectURL(
+    photo.runtimeUrl
+  );
+
+
+  runtimeUrls.delete(
+    photo.runtimeUrl
+  );
+
+
+  photo.runtimeUrl =
+    "";
+
+}
+
+
+
+function releaseAllRuntimeUrls() {
+
+  state.photos.forEach(
+    function(photo) {
+
+      releasePhotoRuntimeUrl(
+        photo
+      );
+
+    }
+  );
+
+
+  runtimeUrls.forEach(
+    function(url) {
+
+      try {
+
+        URL.revokeObjectURL(
+          url
+        );
+
+      }
+
+      catch (error) {
+
+        // Ignore cleanup errors.
+
+      }
+
+    }
+  );
+
+
+  runtimeUrls.clear();
+
+}
+
+
+
+// =========================================================
+// THUMBNAIL CLEANUP
+// =========================================================
+
+function releaseAllThumbnailUrls() {
+
+  state.photos.forEach(
+    function(photo) {
+
+      if (
+        photo.thumbUrl
+      ) {
+
+        try {
+
+          URL.revokeObjectURL(
+            photo.thumbUrl
+          );
+
+        }
+
+        catch (error) {
+
+          // Ignore.
+
+        }
+
+        photo.thumbUrl =
+          "";
+
+      }
+
+    }
+  );
+
+}
+
+
+
+// =========================================================
+// THUMBNAIL GENERATION
+// =========================================================
+
+async function generateMissingThumbnailsSequentially() {
+
+  if (
+    thumbnailGenerationRunning
+  ) {
+
+    return;
+
+  }
+
+
+  thumbnailGenerationRunning =
+    true;
+
+
+  try {
+
+    for (
+      const photo
+      of state.photos
+    ) {
+
+      if (
+        photo.thumbUrl
+      ) {
+
+        continue;
+
+      }
+
+
+      try {
+
+        photo.thumbUrl =
+          await createSmallThumbnail(
+            photo.file
+          );
+
+      }
+
+      catch (error) {
+
+        console.warn(
+          "Thumbnail failed:",
+          photo.fileName,
+          error
+        );
+
+      }
+
+
+      updateSingleEditorThumbnail(
+        photo.id
+      );
+
+
+      // Give Safari a chance to free
+      // image memory between photos.
+      await wait(
+        60
+      );
+
+    }
+
+  }
+
+  finally {
+
+    thumbnailGenerationRunning =
+      false;
+
+  }
+
+}
+
+
+
+// =========================================================
+// CREATE SMALL THUMBNAIL
+// =========================================================
+
+function createSmallThumbnail(
+  blob
+) {
+
+  return new Promise(
+    function(resolve, reject) {
+
+      const temporaryUrl =
+        URL.createObjectURL(
+          blob
+        );
+
+
+      const image =
+        new Image();
+
+
+      image.onload =
+        function() {
+
+          try {
+
+            const maximum =
+              320;
+
+
+            const scale =
+              Math.min(
+                1,
+                maximum /
+                Math.max(
+                  image.naturalWidth,
+                  image.naturalHeight
+                )
+              );
+
+
+            const width =
+              Math.max(
+                1,
+                Math.round(
+                  image.naturalWidth *
+                  scale
+                )
+              );
+
+
+            const height =
+              Math.max(
+                1,
+                Math.round(
+                  image.naturalHeight *
+                  scale
+                )
+              );
+
+
+            const canvas =
+              document.createElement(
+                "canvas"
+              );
+
+
+            canvas.width =
+              width;
+
+
+            canvas.height =
+              height;
+
+
+            const context =
+              canvas.getContext(
+                "2d",
+                {
+                  alpha: false
+                }
+              );
+
+
+            context.drawImage(
+              image,
+              0,
+              0,
+              width,
+              height
+            );
+
+
+            canvas.toBlob(
+              function(thumbnailBlob) {
+
+                URL.revokeObjectURL(
+                  temporaryUrl
+                );
+
+
+                image.src =
+                  "";
+
+
+                canvas.width =
+                  1;
+
+
+                canvas.height =
+                  1;
+
+
+                if (
+                  !thumbnailBlob
+                ) {
+
+                  reject(
+                    new Error(
+                      "Thumbnail creation failed."
+                    )
+                  );
+
+                  return;
+
+                }
+
+
+                resolve(
+                  URL.createObjectURL(
+                    thumbnailBlob
+                  )
+                );
+
+              },
+              "image/jpeg",
+              0.72
+            );
+
+          }
+
+          catch (error) {
+
+            URL.revokeObjectURL(
+              temporaryUrl
+            );
+
+            reject(
+              error
+            );
+
+          }
+
+        };
+
+
+      image.onerror =
+        function() {
+
+          URL.revokeObjectURL(
+            temporaryUrl
+          );
+
+          reject(
+            new Error(
+              "Image could not load."
+            )
+          );
+
+        };
+
+
+      image.src =
+        temporaryUrl;
+
+    }
+  );
+
+}
+
+
+
+// =========================================================
+// UPDATE ONE THUMBNAIL
+// =========================================================
+
+function updateSingleEditorThumbnail(
+  photoId
+) {
+
+  const photo =
+    state.photos.find(
+      function(item) {
+
+        return (
+          item.id ===
+          photoId
+        );
+
+      }
+    );
+
+
+  if (
+    !photo ||
+    !photo.thumbUrl
+  ) {
+
+    return;
+
+  }
+
+
+  const card =
+    elements.photoEditorList
+      .querySelector(
+        '[data-id="' +
+        photoId +
+        '"]'
+      );
+
+
+  if (!card) {
+
+    return;
+
+  }
+
+
+  const image =
+    card.querySelector(
+      ".editor-thumb"
+    );
+
+
+  if (!image) {
+
+    return;
+
+  }
+
+
+  image.src =
+    photo.thumbUrl;
+
+
+  applyPhotoStyle(
+    image,
+    photo
+  );
+
+}
+
+
+
+// =========================================================
+// WAIT
+// =========================================================
+
+function wait(ms) {
+
+  return new Promise(
+    function(resolve) {
+
+      setTimeout(
+        resolve,
+        ms
+      );
+
+    }
+  );
+
+}
+
+
+
+// =========================================================
+// ADD PHOTOS
 // =========================================================
 
 function openPhotoPicker() {
@@ -1383,183 +1711,169 @@ function openPhotoPicker() {
 
 
 
-elements.addPhotosBtn
-  .addEventListener(
-
-    "click",
-
-    openPhotoPicker
-
-  );
+elements.addPhotosBtn?.addEventListener(
+  "click",
+  openPhotoPicker
+);
 
 
-
-elements.emptyAddBtn
-  .addEventListener(
-
-    "click",
-
-    openPhotoPicker
-
-  );
+elements.emptyAddBtn?.addEventListener(
+  "click",
+  openPhotoPicker
+);
 
 
 
-elements.photoPicker
-  .addEventListener(
+elements.photoPicker?.addEventListener(
+  "change",
+  async function(event) {
 
-    "change",
+    const files =
+      Array.from(
+        event.target.files
+      ).filter(
+        function(file) {
 
-    async function(event) {
+          return file.type.startsWith(
+            "image/"
+          );
 
-
-      const files =
-        Array.from(
-          event.target.files
-        ).filter(
-
-          function(file) {
-
-            return file.type
-              .startsWith(
-                "image/"
-              );
-
-          }
-
-        );
-
-
-      if (
-        files.length === 0
-      ) {
-
-        return;
-
-      }
-
-
-      setSaveStatus(
-        "Adding photos...",
-        "saving"
+        }
       );
 
 
-      for (
-        const file
-        of files
-      ) {
+    if (
+      files.length === 0
+    ) {
 
-        await addPhoto(
-          file
-        );
-
-      }
-
-
-      event.target.value =
-        "";
-
-
-      ensureCoverPhoto();
-
-
-      renderEverything();
-
-
-      await saveProject();
+      return;
 
     }
 
-  );
 
-
-
-// =========================================================
-// ADD PHOTO
-// =========================================================
-
-async function addPhoto(file) {
-
-  const url =
-    URL.createObjectURL(
-      file
+    setSaveStatus(
+      "Adding photos...",
+      "saving"
     );
 
 
-  const dimensions =
-    await getImageDimensions(
-      url
+    for (
+      const file
+      of files
+    ) {
+
+      const dimensions =
+        await getBlobDimensions(
+          file
+        );
+
+
+      const photo = {
+
+        id:
+          createID(),
+
+        file:
+          file,
+
+        fileName:
+          file.name,
+
+        width:
+          dimensions.width,
+
+        height:
+          dimensions.height,
+
+        date:
+          "",
+
+        location:
+          "",
+
+        description:
+          "",
+
+        fit:
+          "contain",
+
+        zoom:
+          1,
+
+        positionX:
+          50,
+
+        positionY:
+          50,
+
+        rotation:
+          0,
+
+        pageLayout:
+          "single",
+
+        thumbUrl:
+          "",
+
+        runtimeUrl:
+          ""
+
+      };
+
+
+      normalizePhoto(
+        photo
+      );
+
+
+      state.photos.push(
+        photo
+      );
+
+    }
+
+
+    event.target.value =
+      "";
+
+
+    ensureCoverPhoto();
+
+
+    renderEditorShell();
+
+
+    renderCurrentPreviewPage();
+
+
+    await saveProject();
+
+
+    setTimeout(
+      generateMissingThumbnailsSequentially,
+      200
     );
 
-
-  const photo = {
-
-    id:
-      createID(),
-
-    file:
-      file,
-
-    fileName:
-      file.name,
-
-    url:
-      url,
-
-    width:
-      dimensions.width,
-
-    height:
-      dimensions.height,
-
-    date:
-      "",
-
-    location:
-      "",
-
-    description:
-      "",
-
-    fit:
-      "contain",
-
-    zoom:
-      1,
-
-    positionX:
-      50,
-
-    positionY:
-      50,
-
-    rotation:
-      0,
-
-    pageLayout:
-      "single"
-
-  };
-
-
-  state.photos.push(
-    photo
-  );
-
-}
+  }
+);
 
 
 
 // =========================================================
-// IMAGE DIMENSIONS
+// READ DIMENSIONS
 // =========================================================
 
-function getImageDimensions(url) {
+function getBlobDimensions(
+  blob
+) {
 
   return new Promise(
-
     function(resolve) {
+
+      const url =
+        URL.createObjectURL(
+          blob
+        );
 
 
       const image =
@@ -1579,6 +1893,15 @@ function getImageDimensions(url) {
 
           });
 
+
+          image.src =
+            "";
+
+
+          URL.revokeObjectURL(
+            url
+          );
+
         };
 
 
@@ -1587,13 +1910,16 @@ function getImageDimensions(url) {
 
           resolve({
 
-            width:
-              0,
+            width: 0,
 
-            height:
-              0
+            height: 0
 
           });
+
+
+          URL.revokeObjectURL(
+            url
+          );
 
         };
 
@@ -1602,7 +1928,6 @@ function getImageDimensions(url) {
         url;
 
     }
-
   );
 
 }
@@ -1610,77 +1935,54 @@ function getImageDimensions(url) {
 
 
 // =========================================================
-// BOOK SETTINGS
+// SETTINGS
 // =========================================================
 
-elements.bookTitle
-  .addEventListener(
+elements.bookTitle?.addEventListener(
+  "input",
+  function(event) {
 
-    "input",
+    state.bookTitle =
+      event.target.value.trim() ||
+      "Memory Book";
 
-    function(event) {
+    renderCurrentPreviewPage();
 
+    scheduleSave();
 
-      state.bookTitle =
-        event.target.value.trim() ||
-        "Memory Book";
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
+  }
+);
 
 
+elements.themeSelect?.addEventListener(
+  "change",
+  function(event) {
 
-elements.themeSelect
-  .addEventListener(
+    state.theme =
+      event.target.value;
 
-    "change",
+    renderCurrentPreviewPage();
 
-    function(event) {
+    scheduleSave();
 
-
-      state.theme =
-        event.target.value;
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
+  }
+);
 
 
+elements.showPageNumbers?.addEventListener(
+  "change",
+  function(event) {
 
-elements.showPageNumbers
-  .addEventListener(
+    state.showPageNumbers =
+      event.target.value ===
+      "yes";
 
-    "change",
+    renderCurrentPreviewPage();
 
-    function(event) {
+    scheduleSave();
 
-
-      state.showPageNumbers =
-        event.target.value ===
-        "yes";
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
+  }
+);
 
 
 
@@ -1688,144 +1990,99 @@ elements.showPageNumbers
 // COVER SETTINGS
 // =========================================================
 
-elements.coverEnabled
-  .addEventListener(
+elements.coverEnabled?.addEventListener(
+  "change",
+  function(event) {
 
-    "change",
+    state.cover.enabled =
+      event.target.checked;
 
-    function(event) {
+    currentPreviewIndex =
+      0;
 
+    updateCoverVisibility();
 
-      state.cover.enabled =
-        event.target.checked;
+    renderCurrentPreviewPage();
 
+    scheduleSave();
 
-      updateCoverVisibility();
+  }
+);
 
 
-      renderPreview();
+elements.coverTitle?.addEventListener(
+  "input",
+  function(event) {
 
+    state.cover.title =
+      event.target.value;
 
-      scheduleSave();
+    renderCurrentPreviewPage();
 
-    }
+    scheduleSave();
 
-  );
+  }
+);
 
 
+elements.coverSubtitle?.addEventListener(
+  "input",
+  function(event) {
 
-elements.coverTitle
-  .addEventListener(
+    state.cover.subtitle =
+      event.target.value;
 
-    "input",
+    renderCurrentPreviewPage();
 
-    function(event) {
+    scheduleSave();
 
+  }
+);
 
-      state.cover.title =
-        event.target.value;
 
+elements.coverDateRange?.addEventListener(
+  "input",
+  function(event) {
 
-      renderPreview();
+    state.cover.dateRange =
+      event.target.value;
 
+    renderCurrentPreviewPage();
 
-      scheduleSave();
+    scheduleSave();
 
-    }
+  }
+);
 
-  );
 
+elements.coverPhotoSelect?.addEventListener(
+  "change",
+  function(event) {
 
+    state.cover.photoId =
+      event.target.value;
 
-elements.coverSubtitle
-  .addEventListener(
+    renderCurrentPreviewPage();
 
-    "input",
+    scheduleSave();
 
-    function(event) {
+  }
+);
 
 
-      state.cover.subtitle =
-        event.target.value;
+elements.coverStyle?.addEventListener(
+  "change",
+  function(event) {
 
+    state.cover.style =
+      event.target.value;
 
-      renderPreview();
+    renderCurrentPreviewPage();
 
+    scheduleSave();
 
-      scheduleSave();
-
-    }
-
-  );
-
-
-
-elements.coverDateRange
-  .addEventListener(
-
-    "input",
-
-    function(event) {
-
-
-      state.cover.dateRange =
-        event.target.value;
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
-
-
-
-elements.coverPhotoSelect
-  .addEventListener(
-
-    "change",
-
-    function(event) {
-
-
-      state.cover.photoId =
-        event.target.value;
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
-
-
-
-elements.coverStyle
-  .addEventListener(
-
-    "change",
-
-    function(event) {
-
-
-      state.cover.style =
-        event.target.value;
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
+  }
+);
 
 
 
@@ -1833,186 +2090,130 @@ elements.coverStyle
 // COVER FRAMING
 // =========================================================
 
-elements.coverFit
-  .addEventListener(
+elements.coverFit?.addEventListener(
+  "change",
+  function(event) {
 
-    "change",
+    state.cover.fit =
+      event.target.value;
 
-    function(event) {
+    renderCurrentPreviewPage();
 
+    scheduleSave();
 
-      state.cover.fit =
-        event.target.value;
+  }
+);
 
 
-      renderPreview();
+elements.coverZoom?.addEventListener(
+  "input",
+  function(event) {
 
+    state.cover.zoom =
+      Number(
+        event.target.value
+      ) / 100;
 
-      scheduleSave();
+    refreshCoverControls();
 
-    }
+    renderCurrentPreviewPage();
 
-  );
+    scheduleSave();
 
+  }
+);
 
 
-elements.coverZoom
-  .addEventListener(
+elements.coverPositionX?.addEventListener(
+  "input",
+  function(event) {
 
-    "input",
+    state.cover.positionX =
+      Number(
+        event.target.value
+      );
 
-    function(event) {
+    refreshCoverControls();
 
+    renderCurrentPreviewPage();
 
-      state.cover.zoom =
-        Number(
-          event.target.value
-        ) / 100;
+    scheduleSave();
 
+  }
+);
 
-      refreshCoverControls();
 
+elements.coverPositionY?.addEventListener(
+  "input",
+  function(event) {
 
-      renderPreview();
+    state.cover.positionY =
+      Number(
+        event.target.value
+      );
 
+    refreshCoverControls();
 
-      scheduleSave();
+    renderCurrentPreviewPage();
 
-    }
+    scheduleSave();
 
-  );
+  }
+);
 
 
+elements.rotateCoverBtn?.addEventListener(
+  "click",
+  function() {
 
-elements.coverPositionX
-  .addEventListener(
+    state.cover.rotation =
+      normalizeRotation(
+        state.cover.rotation +
+        90
+      );
 
-    "input",
+    refreshCoverControls();
 
-    function(event) {
+    renderCurrentPreviewPage();
 
+    scheduleSave();
 
-      state.cover.positionX =
-        Number(
-          event.target.value
-        );
+  }
+);
 
 
-      refreshCoverControls();
+elements.resetCoverFramingBtn?.addEventListener(
+  "click",
+  function() {
 
+    state.cover.fit =
+      "cover";
 
-      renderPreview();
+    state.cover.zoom =
+      1;
 
+    state.cover.positionX =
+      50;
 
-      scheduleSave();
+    state.cover.positionY =
+      50;
 
-    }
+    state.cover.rotation =
+      0;
 
-  );
+    refreshCoverControls();
 
+    renderCurrentPreviewPage();
 
+    scheduleSave();
 
-elements.coverPositionY
-  .addEventListener(
-
-    "input",
-
-    function(event) {
-
-
-      state.cover.positionY =
-        Number(
-          event.target.value
-        );
-
-
-      refreshCoverControls();
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
-
-
-
-elements.rotateCoverBtn
-  .addEventListener(
-
-    "click",
-
-    function() {
-
-
-      state.cover.rotation =
-        normalizeRotation(
-          state.cover.rotation +
-          90
-        );
-
-
-      refreshCoverControls();
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
-
-
-
-elements.resetCoverFramingBtn
-  .addEventListener(
-
-    "click",
-
-    function() {
-
-
-      state.cover.fit =
-        "cover";
-
-
-      state.cover.zoom =
-        1;
-
-
-      state.cover.positionX =
-        50;
-
-
-      state.cover.positionY =
-        50;
-
-
-      state.cover.rotation =
-        0;
-
-
-      refreshCoverControls();
-
-
-      renderPreview();
-
-
-      scheduleSave();
-
-    }
-
-  );
+  }
+);
 
 
 
 // =========================================================
-// REFRESH COVER CONTROLS
+// COVER CONTROLS
 // =========================================================
 
 function refreshCoverControls() {
@@ -2020,66 +2221,113 @@ function refreshCoverControls() {
   normalizeCover();
 
 
-  elements.coverFit.value =
-    state.cover.fit;
+  if (
+    elements.coverFit
+  ) {
+
+    elements.coverFit.value =
+      state.cover.fit;
+
+  }
 
 
-  elements.coverZoom.value =
-    Math.round(
-      state.cover.zoom *
-      100
-    );
+  if (
+    elements.coverZoom
+  ) {
+
+    elements.coverZoom.value =
+      Math.round(
+        state.cover.zoom *
+        100
+      );
+
+  }
 
 
-  elements.coverZoomValue.textContent =
-    Math.round(
-      state.cover.zoom *
-      100
-    ) +
-    "%";
+  if (
+    elements.coverZoomValue
+  ) {
+
+    elements.coverZoomValue.textContent =
+      Math.round(
+        state.cover.zoom *
+        100
+      ) +
+      "%";
+
+  }
 
 
-  elements.coverPositionX.value =
-    state.cover.positionX;
+  if (
+    elements.coverPositionX
+  ) {
+
+    elements.coverPositionX.value =
+      state.cover.positionX;
+
+  }
 
 
-  elements.coverPositionXValue.textContent =
-    Math.round(
-      state.cover.positionX
-    ) +
-    "%";
+  if (
+    elements.coverPositionXValue
+  ) {
+
+    elements.coverPositionXValue.textContent =
+      Math.round(
+        state.cover.positionX
+      ) +
+      "%";
+
+  }
 
 
-  elements.coverPositionY.value =
-    state.cover.positionY;
+  if (
+    elements.coverPositionY
+  ) {
+
+    elements.coverPositionY.value =
+      state.cover.positionY;
+
+  }
 
 
-  elements.coverPositionYValue.textContent =
-    Math.round(
-      state.cover.positionY
-    ) +
-    "%";
+  if (
+    elements.coverPositionYValue
+  ) {
+
+    elements.coverPositionYValue.textContent =
+      Math.round(
+        state.cover.positionY
+      ) +
+      "%";
+
+  }
 
 
-  elements.coverRotationValue.textContent =
-    normalizeRotation(
-      state.cover.rotation
-    ) +
-    "°";
+  if (
+    elements.coverRotationValue
+  ) {
+
+    elements.coverRotationValue.textContent =
+      normalizeRotation(
+        state.cover.rotation
+      ) +
+      "°";
+
+  }
 
 }
 
 
 
 // =========================================================
-// COVER PHOTO
+// COVER SELECTION
 // =========================================================
 
 function ensureCoverPhoto() {
 
   if (
-    state.photos.length ===
-    0
+    state.photos.length === 0
   ) {
 
     state.cover.photoId =
@@ -2092,7 +2340,6 @@ function ensureCoverPhoto() {
 
   const exists =
     state.photos.some(
-
       function(photo) {
 
         return (
@@ -2101,7 +2348,6 @@ function ensureCoverPhoto() {
         );
 
       }
-
     );
 
 
@@ -2116,34 +2362,91 @@ function ensureCoverPhoto() {
 
 
 
-// =========================================================
-// COVER SELECT OPTIONS
-// =========================================================
+function getCoverPhoto() {
+
+  if (
+    state.photos.length === 0
+  ) {
+
+    return null;
+
+  }
+
+
+  return (
+    state.photos.find(
+      function(photo) {
+
+        return (
+          photo.id ===
+          state.cover.photoId
+        );
+
+      }
+    ) ||
+    state.photos[0]
+  );
+
+}
+
+
 
 function renderCoverOptions() {
 
-  const current =
-    state.cover.photoId;
+  if (
+    !elements.coverPhotoSelect
+  ) {
+
+    return;
+
+  }
 
 
   elements.coverPhotoSelect.innerHTML =
     "";
 
 
+  if (
+    state.photos.length === 0
+  ) {
+
+    const option =
+      document.createElement(
+        "option"
+      );
+
+    option.value =
+      "";
+
+    option.textContent =
+      "Upload photos first";
+
+    elements.coverPhotoSelect.appendChild(
+      option
+    );
+
+    elements.coverPhotoSelect.disabled =
+      true;
+
+    return;
+
+  }
+
+
+  elements.coverPhotoSelect.disabled =
+    false;
+
+
   state.photos.forEach(
-
     function(photo, index) {
-
 
       const option =
         document.createElement(
           "option"
         );
 
-
       option.value =
         photo.id;
-
 
       option.textContent =
         "Photo " +
@@ -2151,47 +2454,34 @@ function renderCoverOptions() {
         " — " +
         photo.fileName;
 
-
-      elements.coverPhotoSelect
-        .appendChild(
-          option
-        );
+      elements.coverPhotoSelect.appendChild(
+        option
+      );
 
     }
-
   );
 
 
   elements.coverPhotoSelect.value =
-    current;
+    state.cover.photoId;
 
 }
 
 
-
-// =========================================================
-// COVER VISIBILITY
-// =========================================================
 
 function updateCoverVisibility() {
 
-  elements
-    .coverSettingsFields
-    .classList
-    .toggle(
-
-      "cover-settings-disabled",
-
-      !state.cover.enabled
-
-    );
+  elements.coverSettingsFields?.classList.toggle(
+    "cover-settings-disabled",
+    !state.cover.enabled
+  );
 
 }
 
 
 
 // =========================================================
-// SYNC CONTROLS
+// SYNC MAIN CONTROLS
 // =========================================================
 
 function syncControls() {
@@ -2199,45 +2489,91 @@ function syncControls() {
   normalizeCover();
 
 
-  elements.bookTitle.value =
-    state.bookTitle;
+  if (
+    elements.bookTitle
+  ) {
+
+    elements.bookTitle.value =
+      state.bookTitle;
+
+  }
 
 
-  elements.themeSelect.value =
-    state.theme;
+  if (
+    elements.themeSelect
+  ) {
+
+    elements.themeSelect.value =
+      state.theme;
+
+  }
 
 
-  elements.showPageNumbers.value =
-    state.showPageNumbers
-      ? "yes"
-      : "no";
+  if (
+    elements.showPageNumbers
+  ) {
+
+    elements.showPageNumbers.value =
+      state.showPageNumbers
+        ? "yes"
+        : "no";
+
+  }
 
 
-  elements.coverEnabled.checked =
-    state.cover.enabled;
+  if (
+    elements.coverEnabled
+  ) {
+
+    elements.coverEnabled.checked =
+      state.cover.enabled;
+
+  }
 
 
-  elements.coverTitle.value =
-    state.cover.title;
+  if (
+    elements.coverTitle
+  ) {
+
+    elements.coverTitle.value =
+      state.cover.title;
+
+  }
 
 
-  elements.coverSubtitle.value =
-    state.cover.subtitle;
+  if (
+    elements.coverSubtitle
+  ) {
+
+    elements.coverSubtitle.value =
+      state.cover.subtitle;
+
+  }
 
 
-  elements.coverDateRange.value =
-    state.cover.dateRange;
+  if (
+    elements.coverDateRange
+  ) {
+
+    elements.coverDateRange.value =
+      state.cover.dateRange;
+
+  }
 
 
-  elements.coverStyle.value =
-    state.cover.style;
+  if (
+    elements.coverStyle
+  ) {
+
+    elements.coverStyle.value =
+      state.cover.style;
+
+  }
 
 
   refreshCoverControls();
 
-
   renderCoverOptions();
-
 
   updateCoverVisibility();
 
@@ -2246,7 +2582,7 @@ function syncControls() {
 
 
 // =========================================================
-// BUILD PAGE GROUPS
+// PAGE GROUPS
 // =========================================================
 
 function buildPageGroups() {
@@ -2254,10 +2590,8 @@ function buildPageGroups() {
   const groups =
     [];
 
-
   let index =
     0;
-
 
   let pageNumber =
     1;
@@ -2267,7 +2601,6 @@ function buildPageGroups() {
     index <
     state.photos.length
   ) {
-
 
     const leader =
       state.photos[index];
@@ -2282,9 +2615,7 @@ function buildPageGroups() {
       LAYOUTS[
         leader.pageLayout
       ]
-
         ? leader.pageLayout
-
         : "single";
 
 
@@ -2296,23 +2627,9 @@ function buildPageGroups() {
 
     const availableCount =
       Math.min(
-
         requestedCount,
-
         state.photos.length -
         index
-
-      );
-
-
-    const photos =
-      state.photos.slice(
-
-        index,
-
-        index +
-        availableCount
-
       );
 
 
@@ -2327,22 +2644,25 @@ function buildPageGroups() {
       layout:
         layout,
 
-      photos:
-        photos,
-
       requestedCount:
         requestedCount,
 
       incomplete:
         availableCount <
-        requestedCount
+        requestedCount,
+
+      photos:
+        state.photos.slice(
+          index,
+          index +
+          availableCount
+        )
 
     });
 
 
     index +=
       availableCount;
-
 
     pageNumber +=
       1;
@@ -2357,7 +2677,63 @@ function buildPageGroups() {
 
 
 // =========================================================
-// PAGE ASSIGNMENT MAP
+// PAGE DATA, NO DOM CREATION
+// =========================================================
+
+function buildBookPageData() {
+
+  const pages =
+    [];
+
+
+  if (
+    state.cover.enabled &&
+    state.photos.length >
+    0
+  ) {
+
+    pages.push({
+
+      type:
+        "cover",
+
+      label:
+        "Cover"
+
+    });
+
+  }
+
+
+  buildPageGroups().forEach(
+    function(group) {
+
+      pages.push({
+
+        type:
+          "content",
+
+        label:
+          "Page " +
+          group.pageNumber,
+
+        group:
+          group
+
+      });
+
+    }
+  );
+
+
+  return pages;
+
+}
+
+
+
+// =========================================================
+// ASSIGNMENT MAP
 // =========================================================
 
 function getPageAssignmentMap() {
@@ -2366,31 +2742,18 @@ function getPageAssignmentMap() {
     new Map();
 
 
-  const groups =
-    buildPageGroups();
-
-
-  groups.forEach(
-
+  buildPageGroups().forEach(
     function(group) {
 
-
       group.photos.forEach(
-
         function(photo, slotIndex) {
 
-
           map.set(
-
             photo.id,
-
             {
 
               page:
                 group.pageNumber,
-
-              leaderId:
-                group.leaderId,
 
               leader:
                 slotIndex === 0,
@@ -2402,15 +2765,12 @@ function getPageAssignmentMap() {
                 group.layout
 
             }
-
           );
 
         }
-
       );
 
     }
-
   );
 
 
@@ -2421,46 +2781,58 @@ function getPageAssignmentMap() {
 
 
 // =========================================================
-// RENDER EVERYTHING
+// EDITOR SHELL
 // =========================================================
 
-function renderEverything() {
-
-  ensureCoverPhoto();
-
+function renderEditorShell() {
 
   renderCoverOptions();
 
-
   renderPhotoEditor();
-
-
-  renderPreview();
-
-
-  elements.photoCount.textContent =
-    state.photos.length;
-
-
-  elements.emptyEditorState.hidden =
-    state.photos.length >
-    0;
-
 
   updateCoverVisibility();
 
-
   refreshCoverControls();
+
+
+  if (
+    elements.photoCount
+  ) {
+
+    elements.photoCount.textContent =
+      state.photos.length;
+
+  }
+
+
+  if (
+    elements.emptyEditorState
+  ) {
+
+    elements.emptyEditorState.hidden =
+      state.photos.length >
+      0;
+
+  }
 
 }
 
 
 
 // =========================================================
-// RENDER PHOTO EDITOR
+// PHOTO EDITOR
 // =========================================================
 
 function renderPhotoEditor() {
+
+  if (
+    !elements.photoEditorList
+  ) {
+
+    return;
+
+  }
+
 
   elements.photoEditorList.innerHTML =
     "";
@@ -2470,11 +2842,8 @@ function renderPhotoEditor() {
     getPageAssignmentMap();
 
 
-
   state.photos.forEach(
-
     function(photo, index) {
-
 
       normalizePhoto(
         photo
@@ -2488,11 +2857,11 @@ function renderPhotoEditor() {
 
 
       const fragment =
-        elements
-          .photoEditorTemplate
+        elements.photoEditorTemplate
           .content
-          .cloneNode(true);
-
+          .cloneNode(
+            true
+          );
 
 
       const card =
@@ -2501,10 +2870,36 @@ function renderPhotoEditor() {
         );
 
 
+      card.dataset.id =
+        photo.id;
+
+
       const thumbnail =
         fragment.querySelector(
           ".editor-thumb"
         );
+
+
+      thumbnail.loading =
+        "lazy";
+
+
+      if (
+        photo.thumbUrl
+      ) {
+
+        thumbnail.src =
+          photo.thumbUrl;
+
+      }
+
+      else {
+
+        thumbnail.removeAttribute(
+          "src"
+        );
+
+      }
 
 
       const name =
@@ -2513,10 +2908,26 @@ function renderPhotoEditor() {
         );
 
 
+      name.textContent =
+        photo.fileName;
+
+
       const dimensions =
         fragment.querySelector(
           ".photo-dimensions"
         );
+
+
+      dimensions.textContent =
+        photo.width &&
+        photo.height
+          ? (
+            photo.width +
+            " × " +
+            photo.height +
+            " px"
+          )
+          : "Photo";
 
 
       const assignmentLabel =
@@ -2549,10 +2960,101 @@ function renderPhotoEditor() {
         );
 
 
+      if (
+        assignment?.leader
+      ) {
+
+        assignmentLabel.textContent =
+          "Starts page " +
+          assignment.page;
+
+        layoutSelect.disabled =
+          false;
+
+      }
+
+      else {
+
+        assignmentLabel.textContent =
+          "Page " +
+          assignment.page +
+          " • photo " +
+          assignment.slot +
+          " of " +
+          LAYOUTS[
+            assignment.layout
+          ].count;
+
+
+        layoutSelect.disabled =
+          true;
+
+
+        card.classList.add(
+          "grouped-photo"
+        );
+
+
+        layoutControl.classList.add(
+          "grouped-disabled"
+        );
+
+      }
+
+
+      layoutSelect.value =
+        photo.pageLayout;
+
+
+      function refreshLayoutInfo() {
+
+        const info =
+          LAYOUTS[
+            layoutSelect.value
+          ];
+
+
+        layoutCount.textContent =
+          info.count +
+          (
+            info.count === 1
+              ? " photo"
+              : " photos"
+          );
+
+
+        layoutDescription.textContent =
+          info.description;
+
+      }
+
+
+      refreshLayoutInfo();
+
+
       const dateInput =
         fragment.querySelector(
           ".photo-date"
         );
+
+
+      dateInput.value =
+        photo.date;
+
+
+      dateInput.addEventListener(
+        "input",
+        function(event) {
+
+          photo.date =
+            event.target.value;
+
+          renderCurrentPreviewPage();
+
+          scheduleSave();
+
+        }
+      );
 
 
       const locationInput =
@@ -2561,16 +3063,58 @@ function renderPhotoEditor() {
         );
 
 
+      locationInput.value =
+        photo.location;
+
+
+      locationInput.addEventListener(
+        "input",
+        function(event) {
+
+          photo.location =
+            event.target.value;
+
+          renderCurrentPreviewPage();
+
+          scheduleSave();
+
+        }
+      );
+
+
       const descriptionInput =
         fragment.querySelector(
           ".photo-description"
         );
 
 
+      descriptionInput.value =
+        photo.description;
+
+
+      descriptionInput.addEventListener(
+        "input",
+        function(event) {
+
+          photo.description =
+            event.target.value;
+
+          renderCurrentPreviewPage();
+
+          scheduleSave();
+
+        }
+      );
+
+
       const fitSelect =
         fragment.querySelector(
           ".photo-fit"
         );
+
+
+      fitSelect.value =
+        photo.fit;
 
 
       const zoomInput =
@@ -2609,200 +3153,13 @@ function renderPhotoEditor() {
         );
 
 
-      const left =
-        fragment.querySelector(
-          ".position-left"
-        );
-
-
-      const right =
-        fragment.querySelector(
-          ".position-right"
-        );
-
-
-      const up =
-        fragment.querySelector(
-          ".position-up"
-        );
-
-
-      const down =
-        fragment.querySelector(
-          ".position-down"
-        );
-
-
-      const rotate =
-        fragment.querySelector(
-          ".rotate-photo"
-        );
-
-
       const rotationValue =
         fragment.querySelector(
           ".rotation-value"
         );
 
 
-      const reset =
-        fragment.querySelector(
-          ".reset-framing"
-        );
-
-
-      const moveUp =
-        fragment.querySelector(
-          ".move-up"
-        );
-
-
-      const moveDown =
-        fragment.querySelector(
-          ".move-down"
-        );
-
-
-      const remove =
-        fragment.querySelector(
-          ".remove-photo"
-        );
-
-
-
-      card.dataset.id =
-        photo.id;
-
-
-      thumbnail.src =
-        photo.url;
-
-
-      name.textContent =
-        photo.fileName;
-
-
-      dimensions.textContent =
-
-        photo.width &&
-        photo.height
-
-          ? photo.width +
-            " × " +
-            photo.height +
-            " px"
-
-          : "Image dimensions unavailable";
-
-
-
-      if (
-        assignment &&
-        assignment.leader
-      ) {
-
-
-        assignmentLabel.textContent =
-          "Starts page " +
-          assignment.page;
-
-
-        layoutSelect.disabled =
-          false;
-
-
-        layoutControl
-          .classList
-          .remove(
-            "grouped-disabled"
-          );
-
-      }
-
-      else {
-
-
-        assignmentLabel.textContent =
-          "Page " +
-          assignment.page +
-          " • photo " +
-          assignment.slot +
-          " of " +
-          LAYOUTS[
-            assignment.layout
-          ].count;
-
-
-        card.classList.add(
-          "grouped-photo"
-        );
-
-
-        layoutSelect.disabled =
-          true;
-
-
-        layoutControl
-          .classList
-          .add(
-            "grouped-disabled"
-          );
-
-      }
-
-
-
-      layoutSelect.value =
-        photo.pageLayout;
-
-
-      dateInput.value =
-        photo.date;
-
-
-      locationInput.value =
-        photo.location;
-
-
-      descriptionInput.value =
-        photo.description;
-
-
-      fitSelect.value =
-        photo.fit;
-
-
-
-      function updateLayoutInfo() {
-
-        const info =
-          LAYOUTS[
-            layoutSelect.value
-          ];
-
-
-        layoutCount.textContent =
-
-          info.count +
-
-          (
-            info.count === 1
-
-              ? " photo"
-
-              : " photos"
-          );
-
-
-        layoutDescription.textContent =
-          info.description;
-
-      }
-
-
-
-      function refreshFraming() {
-
+      function refreshFramingControls() {
 
         zoomInput.value =
           Math.round(
@@ -2842,397 +3199,196 @@ function renderPhotoEditor() {
 
 
         rotationValue.textContent =
-          normalizeRotation(
-            photo.rotation
-          ) +
+          photo.rotation +
           "°";
 
 
-        applyPhotoStyle(
-          thumbnail,
-          photo
-        );
+        if (
+          thumbnail.src
+        ) {
+
+          applyPhotoStyle(
+            thumbnail,
+            photo
+          );
+
+        }
 
       }
 
 
+      refreshFramingControls();
 
-      updateLayoutInfo();
 
+      fitSelect.addEventListener(
+        "change",
+        function(event) {
 
-      refreshFraming();
+          photo.fit =
+            event.target.value;
 
+          refreshFramingControls();
 
+          renderCurrentPreviewPage();
 
-      // ===================================================
-      // LAYOUT
-      // ===================================================
+          scheduleSave();
 
-      layoutSelect
-        .addEventListener(
+        }
+      );
 
-          "change",
 
-          function(event) {
+      zoomInput.addEventListener(
+        "input",
+        function(event) {
 
+          photo.zoom =
+            Number(
+              event.target.value
+            ) / 100;
 
-            photo.pageLayout =
-              event.target.value;
+          refreshFramingControls();
 
+          renderCurrentPreviewPage();
 
-            renderEverything();
+          scheduleSave();
 
+        }
+      );
 
-            scheduleSave();
 
-          }
-
-        );
-
-
-
-      // ===================================================
-      // DATE
-      // ===================================================
-
-      dateInput
-        .addEventListener(
-
-          "input",
-
-          function(event) {
-
-
-            photo.date =
-              event.target.value;
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // LOCATION
-      // ===================================================
-
-      locationInput
-        .addEventListener(
-
-          "input",
-
-          function(event) {
-
-
-            photo.location =
-              event.target.value;
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // DESCRIPTION
-      // ===================================================
-
-      descriptionInput
-        .addEventListener(
-
-          "input",
-
-          function(event) {
-
-
-            photo.description =
-              event.target.value;
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // FIT
-      // ===================================================
-
-      fitSelect
-        .addEventListener(
-
-          "change",
-
-          function(event) {
-
-
-            photo.fit =
-              event.target.value;
-
-
-            refreshFraming();
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // ZOOM
-      // ===================================================
-
-      zoomInput
-        .addEventListener(
-
-          "input",
-
-          function(event) {
-
-
-            photo.zoom =
-              Number(
-                event.target.value
-              ) /
-              100;
-
-
-            refreshFraming();
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // X
-      // ===================================================
-
-      xInput
-        .addEventListener(
-
-          "input",
-
-          function(event) {
-
-
-            photo.positionX =
-              Number(
-                event.target.value
-              );
-
-
-            refreshFraming();
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // Y
-      // ===================================================
-
-      yInput
-        .addEventListener(
-
-          "input",
-
-          function(event) {
-
-
-            photo.positionY =
-              Number(
-                event.target.value
-              );
-
-
-            refreshFraming();
-
-
-            renderPreview();
-
-
-            scheduleSave();
-
-          }
-
-        );
-
-
-
-      // ===================================================
-      // POSITION BUTTONS
-      // ===================================================
-
-      left.addEventListener(
-
-        "click",
-
-        function() {
-
+      xInput.addEventListener(
+        "input",
+        function(event) {
 
           photo.positionX =
-            clamp(
-              photo.positionX -
-              5,
-              0,
-              100
+            Number(
+              event.target.value
             );
 
+          refreshFramingControls();
 
-          refreshFraming();
-
-
-          renderPreview();
-
+          renderCurrentPreviewPage();
 
           scheduleSave();
 
         }
-
       );
 
 
-
-      right.addEventListener(
-
-        "click",
-
-        function() {
-
-
-          photo.positionX =
-            clamp(
-              photo.positionX +
-              5,
-              0,
-              100
-            );
-
-
-          refreshFraming();
-
-
-          renderPreview();
-
-
-          scheduleSave();
-
-        }
-
-      );
-
-
-
-      up.addEventListener(
-
-        "click",
-
-        function() {
-
+      yInput.addEventListener(
+        "input",
+        function(event) {
 
           photo.positionY =
-            clamp(
-              photo.positionY -
-              5,
-              0,
-              100
+            Number(
+              event.target.value
             );
 
+          refreshFramingControls();
 
-          refreshFraming();
-
-
-          renderPreview();
-
+          renderCurrentPreviewPage();
 
           scheduleSave();
 
         }
-
       );
 
 
+      function nudge(
+        dx,
+        dy
+      ) {
 
-      down.addEventListener(
+        photo.positionX =
+          clamp(
+            photo.positionX +
+            dx,
+            0,
+            100
+          );
 
+        photo.positionY =
+          clamp(
+            photo.positionY +
+            dy,
+            0,
+            100
+          );
+
+        refreshFramingControls();
+
+        renderCurrentPreviewPage();
+
+        scheduleSave();
+
+      }
+
+
+      fragment.querySelector(
+        ".position-left"
+      ).addEventListener(
         "click",
-
         function() {
 
-
-          photo.positionY =
-            clamp(
-              photo.positionY +
-              5,
-              0,
-              100
-            );
-
-
-          refreshFraming();
-
-
-          renderPreview();
-
-
-          scheduleSave();
+          nudge(
+            -5,
+            0
+          );
 
         }
-
       );
 
 
-
-      // ===================================================
-      // ROTATE
-      // ===================================================
-
-      rotate.addEventListener(
-
+      fragment.querySelector(
+        ".position-right"
+      ).addEventListener(
         "click",
-
         function() {
 
+          nudge(
+            5,
+            0
+          );
+
+        }
+      );
+
+
+      fragment.querySelector(
+        ".position-up"
+      ).addEventListener(
+        "click",
+        function() {
+
+          nudge(
+            0,
+            -5
+          );
+
+        }
+      );
+
+
+      fragment.querySelector(
+        ".position-down"
+      ).addEventListener(
+        "click",
+        function() {
+
+          nudge(
+            0,
+            5
+          );
+
+        }
+      );
+
+
+      fragment.querySelector(
+        ".rotate-photo"
+      ).addEventListener(
+        "click",
+        function() {
 
           photo.rotation =
             normalizeRotation(
@@ -3240,65 +3396,75 @@ function renderPhotoEditor() {
               90
             );
 
+          refreshFramingControls();
 
-          refreshFraming();
-
-
-          renderPreview();
-
+          renderCurrentPreviewPage();
 
           scheduleSave();
 
         }
-
       );
 
 
-
-      // ===================================================
-      // RESET
-      // ===================================================
-
-      reset.addEventListener(
-
+      fragment.querySelector(
+        ".reset-framing"
+      ).addEventListener(
         "click",
-
         function() {
-
 
           photo.zoom =
             1;
 
-
           photo.positionX =
             50;
-
 
           photo.positionY =
             50;
 
-
           photo.rotation =
             0;
 
+          refreshFramingControls();
 
-          refreshFraming();
-
-
-          renderPreview();
-
+          renderCurrentPreviewPage();
 
           scheduleSave();
 
         }
-
       );
 
 
+      layoutSelect.addEventListener(
+        "change",
+        function(event) {
 
-      // ===================================================
-      // ORDER BUTTONS
-      // ===================================================
+          photo.pageLayout =
+            event.target.value;
+
+          currentPreviewIndex =
+            0;
+
+          renderEditorShell();
+
+          renderCurrentPreviewPage();
+
+          scheduleSave();
+
+        }
+      );
+
+
+      const moveUp =
+        fragment.querySelector(
+          ".move-up"
+        );
+
+
+      const moveDown =
+        fragment.querySelector(
+          ".move-down"
+        );
+
 
       moveUp.disabled =
         index === 0;
@@ -3310,11 +3476,8 @@ function renderPhotoEditor() {
         1;
 
 
-
       moveUp.addEventListener(
-
         "click",
-
         function() {
 
           movePhoto(
@@ -3323,15 +3486,11 @@ function renderPhotoEditor() {
           );
 
         }
-
       );
 
 
-
       moveDown.addEventListener(
-
         "click",
-
         function() {
 
           movePhoto(
@@ -3340,15 +3499,13 @@ function renderPhotoEditor() {
           );
 
         }
-
       );
 
 
-
-      remove.addEventListener(
-
+      fragment.querySelector(
+        ".remove-photo"
+      ).addEventListener(
         "click",
-
         function() {
 
           removePhoto(
@@ -3356,120 +3513,77 @@ function renderPhotoEditor() {
           );
 
         }
-
       );
 
 
-
-      // ===================================================
-      // DRAG
-      // ===================================================
-
       card.addEventListener(
-
         "dragstart",
-
         function(event) {
-
 
           draggedPhotoId =
             photo.id;
-
 
           card.classList.add(
             "dragging"
           );
 
-
-          if (
-            event.dataTransfer
-          ) {
-
-            event
-              .dataTransfer
-              .setData(
-                "text/plain",
-                photo.id
-              );
-
-          }
+          event.dataTransfer?.setData(
+            "text/plain",
+            photo.id
+          );
 
         }
-
       );
 
 
-
       card.addEventListener(
-
         "dragend",
-
         function() {
-
 
           draggedPhotoId =
             null;
 
-
           clearDragClasses();
 
         }
-
       );
 
 
-
       card.addEventListener(
-
         "dragover",
-
         function(event) {
 
-
           event.preventDefault();
-
 
           card.classList.add(
             "drag-over"
           );
 
         }
-
       );
 
 
-
       card.addEventListener(
-
         "dragleave",
-
         function() {
-
 
           card.classList.remove(
             "drag-over"
           );
 
         }
-
       );
 
 
-
       card.addEventListener(
-
         "drop",
-
         function(event) {
 
-
           event.preventDefault();
-
 
           card.classList.remove(
             "drag-over"
           );
-
 
           if (
             draggedPhotoId &&
@@ -3478,57 +3592,22 @@ function renderPhotoEditor() {
           ) {
 
             movePhotoById(
-
               draggedPhotoId,
-
               photo.id
-
             );
 
           }
 
         }
-
       );
 
 
-
-      elements
-        .photoEditorList
-        .appendChild(
-          fragment
-        );
+      elements.photoEditorList.appendChild(
+        fragment
+      );
 
     }
-
   );
-
-}
-
-
-
-// =========================================================
-// CLEAR DRAG CLASSES
-// =========================================================
-
-function clearDragClasses() {
-
-  document
-    .querySelectorAll(
-      ".photo-editor-card"
-    )
-    .forEach(
-
-      function(card) {
-
-        card.classList.remove(
-          "dragging",
-          "drag-over"
-        );
-
-      }
-
-    );
 
 }
 
@@ -3575,11 +3654,9 @@ function applyPhotoStyle(
 
 
 
-// =========================================================
-// COVER IMAGE STYLE
-// =========================================================
-
-function applyCoverStyle(image) {
+function applyCoverStyle(
+  image
+) {
 
   if (!image) {
 
@@ -3614,193 +3691,34 @@ function applyCoverStyle(image) {
 
 
 // =========================================================
-// MOVE PHOTO
+// NORMAL PREVIEW - ONE PAGE ONLY
 // =========================================================
 
-function movePhoto(
-  oldIndex,
-  newIndex
-) {
+function renderCurrentPreviewPage() {
 
   if (
-    newIndex < 0 ||
-    newIndex >=
-    state.photos.length ||
-    oldIndex === newIndex
+    !elements.bookPreview
   ) {
 
     return;
 
   }
 
-
-  const photo =
-    state.photos.splice(
-      oldIndex,
-      1
-    )[0];
-
-
-  state.photos.splice(
-    newIndex,
-    0,
-    photo
-  );
-
-
-  renderEverything();
-
-
-  scheduleSave();
-
-}
-
-
-
-// =========================================================
-// MOVE PHOTO BY ID
-// =========================================================
-
-function movePhotoById(
-  draggedId,
-  targetId
-) {
-
-  const oldIndex =
-    state.photos.findIndex(
-
-      function(photo) {
-
-        return (
-          photo.id ===
-          draggedId
-        );
-
-      }
-
-    );
-
-
-  const newIndex =
-    state.photos.findIndex(
-
-      function(photo) {
-
-        return (
-          photo.id ===
-          targetId
-        );
-
-      }
-
-    );
-
-
-  if (
-    oldIndex === -1 ||
-    newIndex === -1
-  ) {
-
-    return;
-
-  }
-
-
-  movePhoto(
-    oldIndex,
-    newIndex
-  );
-
-}
-
-
-
-// =========================================================
-// REMOVE PHOTO
-// =========================================================
-
-function removePhoto(id) {
-
-  const index =
-    state.photos.findIndex(
-
-      function(photo) {
-
-        return (
-          photo.id === id
-        );
-
-      }
-
-    );
-
-
-  if (
-    index === -1
-  ) {
-
-    return;
-
-  }
-
-
-  const confirmed =
-    confirm(
-      "Remove this photo from the album?"
-    );
-
-
-  if (!confirmed) {
-
-    return;
-
-  }
-
-
-  const removed =
-    state.photos.splice(
-      index,
-      1
-    )[0];
-
-
-  if (
-    removed.url
-  ) {
-
-    URL.revokeObjectURL(
-      removed.url
-    );
-
-  }
-
-
-  ensureCoverPhoto();
-
-
-  renderEverything();
-
-
-  scheduleSave();
-
-}
-
-
-
-// =========================================================
-// NORMAL PREVIEW
-// =========================================================
-
-function renderPreview() {
 
   elements.bookPreview.innerHTML =
     "";
 
 
-  if (
-    state.photos.length === 0
-  ) {
+  releaseAllRuntimeUrls();
 
+
+  const pages =
+    buildBookPageData();
+
+
+  if (
+    pages.length === 0
+  ) {
 
     elements.bookPreview.innerHTML = `
 
@@ -3832,8 +3750,14 @@ function renderPreview() {
     `;
 
 
-    elements.pageCountDisplay.textContent =
-      "0 pages";
+    if (
+      elements.pageCountDisplay
+    ) {
+
+      elements.pageCountDisplay.textContent =
+        "0 pages";
+
+    }
 
 
     return;
@@ -3841,86 +3765,229 @@ function renderPreview() {
   }
 
 
+  currentPreviewIndex =
+    clamp(
+      currentPreviewIndex,
+      0,
+      pages.length -
+      1
+    );
 
-  const pages =
-    createAllBookPages();
+
+  const data =
+    pages[
+      currentPreviewIndex
+    ];
 
 
-
-  pages.forEach(
-
-    function(page) {
-
-      elements.bookPreview
-        .appendChild(
-          page
+  const page =
+    data.type ===
+    "cover"
+      ? createCoverPage()
+      : createContentPage(
+          data.group
         );
 
-    }
 
+  elements.bookPreview.appendChild(
+    page
   );
 
 
+  elements.bookPreview.appendChild(
+    createPreviewNavigation(
+      pages
+    )
+  );
 
-  elements.pageCountDisplay.textContent =
 
-    pages.length +
+  if (
+    elements.pageCountDisplay
+  ) {
 
-    (
-      pages.length === 1
+    elements.pageCountDisplay.textContent =
+      (
+        currentPreviewIndex +
+        1
+      ) +
+      " / " +
+      pages.length +
+      " pages";
 
-        ? " page"
-
-        : " pages"
-    );
+  }
 
 }
 
 
 
 // =========================================================
-// CREATE ALL PAGES
+// PREVIEW NAVIGATION
 // =========================================================
 
-function createAllBookPages() {
+function createPreviewNavigation(
+  pages
+) {
 
-  const pages =
-    [];
-
-
-  if (
-    state.cover.enabled &&
-    state.photos.length >
-    0
-  ) {
-
-    pages.push(
-      createCoverPage()
+  const wrapper =
+    document.createElement(
+      "div"
     );
 
-  }
+
+  wrapper.className =
+    "no-print";
 
 
-  const groups =
-    buildPageGroups();
+  wrapper.style.display =
+    "flex";
 
 
-  groups.forEach(
+  wrapper.style.justifyContent =
+    "center";
 
-    function(group) {
 
-      pages.push(
-        createContentPage(
-          group
-        )
-      );
+  wrapper.style.alignItems =
+    "center";
+
+
+  wrapper.style.gap =
+    "10px";
+
+
+  wrapper.style.marginTop =
+    "10px";
+
+
+  const previous =
+    document.createElement(
+      "button"
+    );
+
+
+  previous.type =
+    "button";
+
+
+  previous.className =
+    "button button-secondary";
+
+
+  previous.textContent =
+    "← Previous";
+
+
+  previous.disabled =
+    currentPreviewIndex ===
+    0;
+
+
+  previous.addEventListener(
+    "click",
+    function() {
+
+      currentPreviewIndex -=
+        1;
+
+      renderCurrentPreviewPage();
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
 
     }
-
   );
 
 
-  return pages;
+  const label =
+    document.createElement(
+      "span"
+    );
+
+
+  label.style.fontSize =
+    "11px";
+
+
+  label.style.fontWeight =
+    "700";
+
+
+  label.style.color =
+    "#76551f";
+
+
+  label.textContent =
+    pages[
+      currentPreviewIndex
+    ].label +
+    " • " +
+    (
+      currentPreviewIndex +
+      1
+    ) +
+    " of " +
+    pages.length;
+
+
+  const next =
+    document.createElement(
+      "button"
+    );
+
+
+  next.type =
+    "button";
+
+
+  next.className =
+    "button button-secondary";
+
+
+  next.textContent =
+    "Next →";
+
+
+  next.disabled =
+    currentPreviewIndex ===
+    pages.length -
+    1;
+
+
+  next.addEventListener(
+    "click",
+    function() {
+
+      currentPreviewIndex +=
+        1;
+
+      renderCurrentPreviewPage();
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+
+    }
+  );
+
+
+  wrapper.appendChild(
+    previous
+  );
+
+
+  wrapper.appendChild(
+    label
+  );
+
+
+  wrapper.appendChild(
+    next
+  );
+
+
+  return wrapper;
 
 }
 
@@ -3930,7 +3997,9 @@ function createAllBookPages() {
 // CONTENT PAGE
 // =========================================================
 
-function createContentPage(group) {
+function createContentPage(
+  group
+) {
 
   const page =
     document.createElement(
@@ -3943,73 +4012,54 @@ function createContentPage(group) {
     state.theme;
 
 
-
   if (
     group.layout ===
     "full"
   ) {
 
     createFullPhotoPage(
-
       page,
-
       group.photos[0],
-
       group.pageNumber
-
     );
-
 
     return page;
 
   }
 
 
-
   page.innerHTML = `
 
     <div class="multi-page-inner">
 
-
       <header class="page-kicker">
 
         <div class="book-title">
-
           ${escapeHTML(
             state.bookTitle
           )}
-
         </div>
 
-
         <div class="page-number">
-
           ${
             state.showPageNumbers
-
               ? String(
                   group.pageNumber
                 ).padStart(
                   2,
                   "0"
                 )
-
               : ""
           }
-
         </div>
 
       </header>
 
-
-      <div class="page-layout-container">
-      </div>
-
+      <div class="page-layout-container"></div>
 
     </div>
 
   `;
-
 
 
   const container =
@@ -4018,24 +4068,39 @@ function createContentPage(group) {
     );
 
 
+  const appendCells =
+    function(className) {
+
+      container.className =
+        "page-layout-container " +
+        className;
+
+
+      group.photos.forEach(
+        function(photo) {
+
+          container.appendChild(
+            createPhotoCell(
+              photo
+            )
+          );
+
+        }
+      );
+
+    };
+
 
   if (
     group.layout ===
     "single"
   ) {
 
-    container.className =
-      "page-layout-container single-layout";
-
-
-    container.appendChild(
-      createPhotoCell(
-        group.photos[0]
-      )
+    appendCells(
+      "single-layout"
     );
 
   }
-
 
 
   else if (
@@ -4043,26 +4108,11 @@ function createContentPage(group) {
     "two-horizontal"
   ) {
 
-    container.className =
-      "page-layout-container two-horizontal-layout";
-
-
-    group.photos.forEach(
-
-      function(photo) {
-
-        container.appendChild(
-          createPhotoCell(
-            photo
-          )
-        );
-
-      }
-
+    appendCells(
+      "two-horizontal-layout"
     );
 
   }
-
 
 
   else if (
@@ -4070,26 +4120,11 @@ function createContentPage(group) {
     "two-vertical"
   ) {
 
-    container.className =
-      "page-layout-container two-vertical-layout";
-
-
-    group.photos.forEach(
-
-      function(photo) {
-
-        container.appendChild(
-          createPhotoCell(
-            photo
-          )
-        );
-
-      }
-
+    appendCells(
+      "two-vertical-layout"
     );
 
   }
-
 
 
   else if (
@@ -4097,26 +4132,11 @@ function createContentPage(group) {
     "three-featured"
   ) {
 
-    container.className =
-      "page-layout-container three-featured-layout";
-
-
-    group.photos.forEach(
-
-      function(photo) {
-
-        container.appendChild(
-          createPhotoCell(
-            photo
-          )
-        );
-
-      }
-
+    appendCells(
+      "three-featured-layout"
     );
 
   }
-
 
 
   else if (
@@ -4124,26 +4144,11 @@ function createContentPage(group) {
     "four-grid"
   ) {
 
-    container.className =
-      "page-layout-container four-grid-layout";
-
-
-    group.photos.forEach(
-
-      function(photo) {
-
-        container.appendChild(
-          createPhotoCell(
-            photo
-          )
-        );
-
-      }
-
+    appendCells(
+      "four-grid-layout"
     );
 
   }
-
 
 
   else if (
@@ -4156,9 +4161,7 @@ function createContentPage(group) {
 
 
     group.photos.forEach(
-
       function(photo) {
-
 
         const card =
           document.createElement(
@@ -4192,7 +4195,6 @@ function createContentPage(group) {
         );
 
       }
-
     );
 
   }
@@ -4208,7 +4210,9 @@ function createContentPage(group) {
 // PHOTO CELL
 // =========================================================
 
-function createPhotoCell(photo) {
+function createPhotoCell(
+  photo
+) {
 
   normalizePhoto(
     photo
@@ -4225,13 +4229,11 @@ function createPhotoCell(photo) {
     "layout-cell";
 
 
-  const formattedDate =
+  const date =
     photo.date
-
       ? formatDate(
           photo.date
         )
-
       : "";
 
 
@@ -4248,7 +4250,6 @@ function createPhotoCell(photo) {
 
         <img
           class="layout-photo"
-          src="${photo.url}"
           alt="${escapeHTML(
             photo.fileName
           )}"
@@ -4258,22 +4259,18 @@ function createPhotoCell(photo) {
 
     </div>
 
-
     <div class="cell-caption">
-
 
       <div class="cell-date-location">
 
         ${escapeHTML(
-          formattedDate
+          date
         )}
 
         ${
-          formattedDate &&
+          date &&
           location
-
             ? " • "
-
             : ""
         }
 
@@ -4283,29 +4280,32 @@ function createPhotoCell(photo) {
 
       </div>
 
-
       <div class="cell-description">
-
         ${escapeHTML(
           photo.description
         )}
-
       </div>
-
 
     </div>
 
   `;
 
 
-  applyPhotoStyle(
-
+  const image =
     cell.querySelector(
       ".layout-photo"
-    ),
+    );
 
+
+  image.src =
+    getRuntimePhotoUrl(
+      photo
+    );
+
+
+  applyPhotoStyle(
+    image,
     photo
-
   );
 
 
@@ -4325,18 +4325,11 @@ function createFullPhotoPage(
   pageNumber
 ) {
 
-  normalizePhoto(
-    photo
-  );
-
-
-  const formattedDate =
+  const date =
     photo.date
-
       ? formatDate(
           photo.date
         )
-
       : "";
 
 
@@ -4344,12 +4337,10 @@ function createFullPhotoPage(
 
     <div class="full-photo-layout">
 
-
       <div class="layout-photo-stage">
 
         <img
           class="layout-photo"
-          src="${photo.url}"
           alt="${escapeHTML(
             photo.fileName
           )}"
@@ -4357,22 +4348,18 @@ function createFullPhotoPage(
 
       </div>
 
-
       <div class="full-photo-overlay">
-
 
         <div class="full-photo-meta">
 
           ${escapeHTML(
-            formattedDate
+            date
           )}
 
           ${
-            formattedDate &&
+            date &&
             photo.location
-
               ? " • "
-
               : ""
           }
 
@@ -4382,27 +4369,19 @@ function createFullPhotoPage(
 
         </div>
 
-
         <div class="full-photo-description">
-
           ${escapeHTML(
             photo.description
           )}
-
         </div>
-
 
       </div>
 
-
     </div>
-
 
     ${
       state.showPageNumbers
-
         ? `
-
           <div
             style="
               position:absolute;
@@ -4415,32 +4394,35 @@ function createFullPhotoPage(
               letter-spacing:.15em;
             "
           >
-
             ${String(
               pageNumber
             ).padStart(
               2,
               "0"
             )}
-
           </div>
-
         `
-
         : ""
     }
 
   `;
 
 
-  applyPhotoStyle(
-
+  const image =
     page.querySelector(
       ".layout-photo"
-    ),
+    );
 
+
+  image.src =
+    getRuntimePhotoUrl(
+      photo
+    );
+
+
+  applyPhotoStyle(
+    image,
     photo
-
   );
 
 }
@@ -4448,48 +4430,7 @@ function createFullPhotoPage(
 
 
 // =========================================================
-// COVER PHOTO
-// =========================================================
-
-function getCoverPhoto() {
-
-  if (
-    state.photos.length ===
-    0
-  ) {
-
-    return null;
-
-  }
-
-
-  return (
-
-    state.photos.find(
-
-      function(photo) {
-
-        return (
-          photo.id ===
-          state.cover.photoId
-        );
-
-      }
-
-    )
-
-    ||
-
-    state.photos[0]
-
-  );
-
-}
-
-
-
-// =========================================================
-// CREATE COVER PAGE
+// COVER
 // =========================================================
 
 function createCoverPage() {
@@ -4516,13 +4457,17 @@ function createCoverPage() {
   }
 
 
+  const photoUrl =
+    getRuntimePhotoUrl(
+      photo
+    );
+
+
   const title =
     escapeHTML(
-
       state.cover.title ||
       state.bookTitle ||
       "Memory Book"
-
     );
 
 
@@ -4538,54 +4483,7 @@ function createCoverPage() {
     );
 
 
-
   if (
-    state.cover.style ===
-    "editorial"
-  ) {
-
-    page.innerHTML = `
-
-      <div class="cover-editorial-inner">
-
-
-        <div class="cover-editorial-photo">
-
-          <img
-            class="cover-photo"
-            src="${photo.url}"
-            alt="Cover photograph"
-          >
-
-        </div>
-
-
-        <div class="cover-editorial-text">
-
-          <h1 class="cover-main-title">
-            ${title}
-          </h1>
-
-          <div class="cover-subtitle">
-            ${subtitle}
-          </div>
-
-          <div class="cover-date">
-            ${date}
-          </div>
-
-        </div>
-
-
-      </div>
-
-    `;
-
-  }
-
-
-
-  else if (
     state.cover.style ===
     "minimal"
   ) {
@@ -4593,7 +4491,6 @@ function createCoverPage() {
     page.innerHTML = `
 
       <div class="cover-minimal-inner">
-
 
         <div class="cover-minimal-top">
 
@@ -4607,22 +4504,19 @@ function createCoverPage() {
 
         </div>
 
-
         <div class="cover-minimal-photo">
 
           <img
             class="cover-photo"
-            src="${photo.url}"
+            src="${photoUrl}"
             alt="Cover photograph"
           >
 
         </div>
 
-
         <div class="cover-minimal-date">
           ${date}
         </div>
-
 
       </div>
 
@@ -4631,8 +4525,10 @@ function createCoverPage() {
   }
 
 
-
-  else {
+  else if (
+    state.cover.style ===
+    "full"
+  ) {
 
     page.innerHTML = `
 
@@ -4640,12 +4536,11 @@ function createCoverPage() {
 
         <img
           class="cover-photo"
-          src="${photo.url}"
+          src="${photoUrl}"
           alt="Cover photograph"
         >
 
       </div>
-
 
       <div class="cover-full-content">
 
@@ -4668,13 +4563,49 @@ function createCoverPage() {
   }
 
 
+  else {
+
+    page.innerHTML = `
+
+      <div class="cover-editorial-inner">
+
+        <div class="cover-editorial-photo">
+
+          <img
+            class="cover-photo"
+            src="${photoUrl}"
+            alt="Cover photograph"
+          >
+
+        </div>
+
+        <div class="cover-editorial-text">
+
+          <h1 class="cover-main-title">
+            ${title}
+          </h1>
+
+          <div class="cover-subtitle">
+            ${subtitle}
+          </div>
+
+          <div class="cover-date">
+            ${date}
+          </div>
+
+        </div>
+
+      </div>
+
+    `;
+
+  }
+
 
   applyCoverStyle(
-
     page.querySelector(
       ".cover-photo"
     )
-
   );
 
 
@@ -4685,72 +4616,288 @@ function createCoverPage() {
 
 
 // =========================================================
-// FINAL PREVIEW
+// MOVE / DELETE
 // =========================================================
 
-elements.previewBookBtn
-  .addEventListener(
+function movePhoto(
+  oldIndex,
+  newIndex
+) {
 
-    "click",
+  if (
+    newIndex < 0 ||
+    newIndex >=
+    state.photos.length ||
+    oldIndex === newIndex
+  ) {
 
-    function() {
+    return;
 
-
-      if (
-        state.photos.length ===
-        0
-      ) {
-
-        alert(
-          "Add at least one photo before opening Final Preview."
-        );
-
-        return;
-
-      }
+  }
 
 
-      openFinalPreview();
+  const photo =
+    state.photos.splice(
+      oldIndex,
+      1
+    )[0];
 
-    }
 
+  state.photos.splice(
+    newIndex,
+    0,
+    photo
   );
 
 
+  currentPreviewIndex =
+    0;
+
+
+  renderEditorShell();
+
+  renderCurrentPreviewPage();
+
+  scheduleSave();
+
+}
+
+
+
+function movePhotoById(
+  draggedId,
+  targetId
+) {
+
+  const oldIndex =
+    state.photos.findIndex(
+      function(photo) {
+
+        return (
+          photo.id ===
+          draggedId
+        );
+
+      }
+    );
+
+
+  const newIndex =
+    state.photos.findIndex(
+      function(photo) {
+
+        return (
+          photo.id ===
+          targetId
+        );
+
+      }
+    );
+
+
+  if (
+    oldIndex === -1 ||
+    newIndex === -1
+  ) {
+
+    return;
+
+  }
+
+
+  movePhoto(
+    oldIndex,
+    newIndex
+  );
+
+}
+
+
+
+function removePhoto(
+  id
+) {
+
+  const index =
+    state.photos.findIndex(
+      function(photo) {
+
+        return (
+          photo.id ===
+          id
+        );
+
+      }
+    );
+
+
+  if (
+    index === -1
+  ) {
+
+    return;
+
+  }
+
+
+  if (
+    !confirm(
+      "Remove this photo from the album?"
+    )
+  ) {
+
+    return;
+
+  }
+
+
+  const removed =
+    state.photos.splice(
+      index,
+      1
+    )[0];
+
+
+  releasePhotoRuntimeUrl(
+    removed
+  );
+
+
+  if (
+    removed.thumbUrl
+  ) {
+
+    URL.revokeObjectURL(
+      removed.thumbUrl
+    );
+
+  }
+
+
+  ensureCoverPhoto();
+
+
+  currentPreviewIndex =
+    0;
+
+
+  renderEditorShell();
+
+  renderCurrentPreviewPage();
+
+  scheduleSave();
+
+}
+
+
+
+function clearDragClasses() {
+
+  document
+    .querySelectorAll(
+      ".photo-editor-card"
+    )
+    .forEach(
+      function(card) {
+
+        card.classList.remove(
+          "dragging",
+          "drag-over"
+        );
+
+      }
+    );
+
+}
+
+
 
 // =========================================================
-// OPEN FINAL PREVIEW
+// FINAL PREVIEW
 // =========================================================
+
+elements.previewBookBtn?.addEventListener(
+  "click",
+  function() {
+
+    if (
+      state.photos.length === 0
+    ) {
+
+      alert(
+        "Add at least one photo first."
+      );
+
+      return;
+
+    }
+
+
+    openFinalPreview();
+
+  }
+);
+
+
 
 function openFinalPreview() {
+
+  // Clear regular preview first.
+  elements.bookPreview.innerHTML =
+    "";
+
+
+  releaseAllRuntimeUrls();
+
+
+  finalPreviewPages =
+    buildBookPageData();
+
 
   finalPreviewIndex =
     0;
 
 
-  rebuildFinalPreview();
+  elements.finalBookTitle.textContent =
+    state.cover.title ||
+    state.bookTitle;
 
 
-  elements.finalPreview
-    .classList
-    .add(
-      "open"
+  elements.finalPhotoCount.textContent =
+    state.photos.length +
+    (
+      state.photos.length === 1
+        ? " photo"
+        : " photos"
     );
 
 
-  elements.finalPreview
-    .setAttribute(
-      "aria-hidden",
-      "false"
+  elements.finalPageCount.textContent =
+    finalPreviewPages.length +
+    (
+      finalPreviewPages.length === 1
+        ? " page"
+        : " pages"
     );
 
 
-  document.body
-    .classList
-    .add(
-      "final-preview-open"
-    );
+  elements.finalPreview.classList.add(
+    "open"
+  );
 
+
+  elements.finalPreview.setAttribute(
+    "aria-hidden",
+    "false"
+  );
+
+
+  document.body.classList.add(
+    "final-preview-open"
+  );
+
+
+  renderFinalThumbnails();
 
   renderFinalCurrentPage();
 
@@ -4758,211 +4905,41 @@ function openFinalPreview() {
 
 
 
-// =========================================================
-// CLOSE FINAL PREVIEW
-// =========================================================
-
 function closeFinalPreview() {
 
-  elements.finalPreview
-    .classList
-    .remove(
-      "open"
-    );
+  elements.finalPageContainer.innerHTML =
+    "";
 
 
-  elements.finalPreview
-    .setAttribute(
-      "aria-hidden",
-      "true"
-    );
+  releaseAllRuntimeUrls();
 
 
-  document.body
-    .classList
-    .remove(
-      "final-preview-open"
-    );
+  elements.finalPreview.classList.remove(
+    "open"
+  );
+
+
+  elements.finalPreview.setAttribute(
+    "aria-hidden",
+    "true"
+  );
+
+
+  document.body.classList.remove(
+    "final-preview-open"
+  );
+
+
+  renderCurrentPreviewPage();
 
 }
 
 
 
-// =========================================================
-// FINAL PREVIEW EVENTS
-// =========================================================
-
-elements.closePreviewBtn
-  .addEventListener(
-
-    "click",
-
-    closeFinalPreview
-
-  );
-
-
-
-elements.finalPrintBtn
-  .addEventListener(
-
-    "click",
-
-    prepareAndPrint
-
-  );
-
-
-
-elements.finalCheckBtn
-  .addEventListener(
-
-    "click",
-
-    function() {
-
-      openPreflight();
-
-    }
-
-  );
-
-
-
-// =========================================================
-// BUILD FINAL PREVIEW DATA
-// =========================================================
-
-function rebuildFinalPreview() {
-
-  finalPreviewPages =
-    buildFinalPreviewPageData();
-
-
-  elements.finalBookTitle.textContent =
-
-    state.cover.enabled &&
-    state.cover.title
-
-      ? state.cover.title
-
-      : state.bookTitle;
-
-
-  elements.finalPhotoCount.textContent =
-
-    state.photos.length +
-
-    (
-      state.photos.length ===
-      1
-
-        ? " photo"
-
-        : " photos"
-    );
-
-
-  elements.finalPageCount.textContent =
-
-    finalPreviewPages.length +
-
-    (
-      finalPreviewPages.length ===
-      1
-
-        ? " page"
-
-        : " pages"
-    );
-
-
-  renderFinalThumbnails();
-
-}
-
-
-
-// =========================================================
-// BUILD FINAL PAGE DATA
-// =========================================================
-
-function buildFinalPreviewPageData() {
-
-  const result =
-    [];
-
-
-  if (
-    state.cover.enabled
-  ) {
-
-    result.push({
-
-      type:
-        "cover",
-
-      label:
-        "Cover",
-
-      photo:
-        getCoverPhoto(),
-
-      create:
-        function() {
-
-          return createCoverPage();
-
-        }
-
-    });
-
-  }
-
-
-  const groups =
-    buildPageGroups();
-
-
-  groups.forEach(
-
-    function(group) {
-
-
-      result.push({
-
-        type:
-          "content",
-
-        label:
-          "Page " +
-          group.pageNumber,
-
-        photo:
-          group.photos[0],
-
-        layout:
-          group.layout,
-
-        create:
-          function() {
-
-            return createContentPage(
-              group
-            );
-
-          }
-
-      });
-
-    }
-
-  );
-
-
-  return result;
-
-}
+elements.closePreviewBtn?.addEventListener(
+  "click",
+  closeFinalPreview
+);
 
 
 
@@ -4972,14 +4949,21 @@ function buildFinalPreviewPageData() {
 
 function renderFinalThumbnails() {
 
+  if (
+    !elements.finalThumbnails
+  ) {
+
+    return;
+
+  }
+
+
   elements.finalThumbnails.innerHTML =
     "";
 
 
   finalPreviewPages.forEach(
-
     function(pageData, index) {
-
 
       const button =
         document.createElement(
@@ -5017,11 +5001,31 @@ function renderFinalThumbnails() {
         "final-thumbnail-preview";
 
 
+      let representativePhoto =
+        null;
+
+
       if (
-        pageData.photo &&
-        pageData.photo.url
+        pageData.type ===
+        "cover"
       ) {
 
+        representativePhoto =
+          getCoverPhoto();
+
+      }
+
+      else {
+
+        representativePhoto =
+          pageData.group.photos[0];
+
+      }
+
+
+      if (
+        representativePhoto?.thumbUrl
+      ) {
 
         const image =
           document.createElement(
@@ -5030,7 +5034,7 @@ function renderFinalThumbnails() {
 
 
         image.src =
-          pageData.photo.url;
+          representativePhoto.thumbUrl;
 
 
         preview.appendChild(
@@ -5051,17 +5055,7 @@ function renderFinalThumbnails() {
 
 
       label.textContent =
-
-        pageData.type ===
-        "cover"
-
-          ? "Cover"
-
-          : pageData.label +
-            " • " +
-            getShortLayoutName(
-              pageData.layout
-            );
+        pageData.label;
 
 
       button.appendChild(
@@ -5075,75 +5069,26 @@ function renderFinalThumbnails() {
 
 
       button.addEventListener(
-
         "click",
-
         function() {
-
 
           finalPreviewIndex =
             index;
 
-
           renderFinalCurrentPage();
-
 
           updateFinalThumbnailSelection();
 
         }
-
       );
 
 
-      elements.finalThumbnails
-        .appendChild(
-          button
-        );
+      elements.finalThumbnails.appendChild(
+        button
+      );
 
     }
-
   );
-
-}
-
-
-
-// =========================================================
-// SHORT LAYOUT NAME
-// =========================================================
-
-function getShortLayoutName(
-  layout
-) {
-
-  const names = {
-
-    single:
-      "Single",
-
-    full:
-      "Full",
-
-    "two-horizontal":
-      "2 Side",
-
-    "two-vertical":
-      "2 Stack",
-
-    "three-featured":
-      "3 Featured",
-
-    "four-grid":
-      "4 Grid",
-
-    scrapbook:
-      "Scrapbook"
-
-  };
-
-
-  return names[layout] ||
-    "Page";
 
 }
 
@@ -5159,6 +5104,9 @@ function renderFinalCurrentPage() {
     "";
 
 
+  releaseAllRuntimeUrls();
+
+
   if (
     finalPreviewPages.length ===
     0
@@ -5171,61 +5119,41 @@ function renderFinalCurrentPage() {
 
   finalPreviewIndex =
     clamp(
-
       finalPreviewIndex,
-
       0,
-
       finalPreviewPages.length -
       1
-
     );
 
 
-  const pageData =
+  const data =
     finalPreviewPages[
       finalPreviewIndex
     ];
 
 
   const page =
-    pageData.create();
+    data.type ===
+    "cover"
+      ? createCoverPage()
+      : createContentPage(
+          data.group
+        );
 
 
-  elements.finalPageContainer
-    .appendChild(
-      page
-    );
+  elements.finalPageContainer.appendChild(
+    page
+  );
 
 
   elements.finalCurrentPageLabel.textContent =
-
-    (
-      pageData.type ===
-      "cover"
-
-        ? "Cover"
-
-        : pageData.label
-    )
-
-    +
-
-    "  •  "
-
-    +
-
+    data.label +
+    " • " +
     (
       finalPreviewIndex +
       1
-    )
-
-    +
-
-    " of "
-
-    +
-
+    ) +
+    " of " +
     finalPreviewPages.length;
 
 
@@ -5246,79 +5174,330 @@ function renderFinalCurrentPage() {
 
 
 
-// =========================================================
-// THUMBNAIL SELECTION
-// =========================================================
-
 function updateFinalThumbnailSelection() {
 
-  const buttons =
-    elements.finalThumbnails
-      .querySelectorAll(
-        ".final-thumbnail-button"
-      );
+  elements.finalThumbnails
+    ?.querySelectorAll(
+      ".final-thumbnail-button"
+    )
+    .forEach(
+      function(button, index) {
 
+        button.classList.toggle(
+          "active",
+          index ===
+          finalPreviewIndex
+        );
 
-  buttons.forEach(
-
-    function(button, index) {
-
-      button.classList.toggle(
-
-        "active",
-
-        index ===
-        finalPreviewIndex
-
-      );
-
-    }
-
-  );
-
-
-  const active =
-    buttons[
-      finalPreviewIndex
-    ];
-
-
-  if (
-    active
-  ) {
-
-    active.scrollIntoView({
-
-      block:
-        "nearest",
-
-      behavior:
-        "smooth"
-
-    });
-
-  }
+      }
+    );
 
 }
 
 
 
+elements.previousPageBtn?.addEventListener(
+  "click",
+  function() {
+
+    if (
+      finalPreviewIndex >
+      0
+    ) {
+
+      finalPreviewIndex -=
+        1;
+
+      renderFinalCurrentPage();
+
+    }
+
+  }
+);
+
+
+
+elements.nextPageBtn?.addEventListener(
+  "click",
+  function() {
+
+    if (
+      finalPreviewIndex <
+      finalPreviewPages.length -
+      1
+    ) {
+
+      finalPreviewIndex +=
+        1;
+
+      renderFinalCurrentPage();
+
+    }
+
+  }
+);
+
+
+
 // =========================================================
-// FINAL NAVIGATION
+// BACKUP
 // =========================================================
 
-function previousFinalPage() {
+elements.backupBtn?.addEventListener(
+  "click",
+  createAlbumBackup
+);
+
+
+elements.backupBtnSecondary?.addEventListener(
+  "click",
+  createAlbumBackup
+);
+
+
+
+async function createAlbumBackup() {
 
   if (
-    finalPreviewIndex >
+    state.photos.length ===
     0
   ) {
 
-    finalPreviewIndex -=
-      1;
+    alert(
+      "There are no photos to back up."
+    );
+
+    return;
+
+  }
 
 
-    renderFinalCurrentPage();
+  try {
+
+    setSaveStatus(
+      "Building backup...",
+      "saving"
+    );
+
+
+    await saveProject();
+
+
+    const metadata = {
+
+      format:
+        "MemoryBook",
+
+      version:
+        BACKUP_VERSION,
+
+      exportedAt:
+        new Date().toISOString(),
+
+      bookTitle:
+        state.bookTitle,
+
+      theme:
+        state.theme,
+
+      showPageNumbers:
+        state.showPageNumbers,
+
+      cover: {
+        ...state.cover
+      },
+
+      photos:
+        state.photos.map(
+          function(photo) {
+
+            return {
+
+              id:
+                photo.id,
+
+              fileName:
+                photo.fileName,
+
+              width:
+                photo.width,
+
+              height:
+                photo.height,
+
+              date:
+                photo.date,
+
+              location:
+                photo.location,
+
+              description:
+                photo.description,
+
+              fit:
+                photo.fit,
+
+              zoom:
+                photo.zoom,
+
+              positionX:
+                photo.positionX,
+
+              positionY:
+                photo.positionY,
+
+              rotation:
+                photo.rotation,
+
+              pageLayout:
+                photo.pageLayout,
+
+              size:
+                photo.file.size,
+
+              type:
+                photo.file.type ||
+                "application/octet-stream"
+
+            };
+
+          }
+        )
+
+    };
+
+
+    const encoder =
+      new TextEncoder();
+
+
+    const magicBytes =
+      encoder.encode(
+        BACKUP_MAGIC
+      );
+
+
+    const headerBytes =
+      encoder.encode(
+        JSON.stringify(
+          metadata
+        )
+      );
+
+
+    const lengthBuffer =
+      new ArrayBuffer(
+        4
+      );
+
+
+    new DataView(
+      lengthBuffer
+    ).setUint32(
+      0,
+      headerBytes.length,
+      true
+    );
+
+
+    const parts = [
+      magicBytes,
+      lengthBuffer,
+      headerBytes
+    ];
+
+
+    state.photos.forEach(
+      function(photo) {
+
+        parts.push(
+          photo.file
+        );
+
+      }
+    );
+
+
+    const backupBlob =
+      new Blob(
+        parts,
+        {
+          type:
+            "application/octet-stream"
+        }
+      );
+
+
+    const url =
+      URL.createObjectURL(
+        backupBlob
+      );
+
+
+    const link =
+      document.createElement(
+        "a"
+      );
+
+
+    link.href =
+      url;
+
+
+    link.download =
+      sanitizeFileName(
+        state.bookTitle
+      ) +
+      ".memorybook";
+
+
+    document.body.appendChild(
+      link
+    );
+
+
+    link.click();
+
+
+    link.remove();
+
+
+    setTimeout(
+      function() {
+
+        URL.revokeObjectURL(
+          url
+        );
+
+      },
+      3000
+    );
+
+
+    setSaveStatus(
+      "Backup created",
+      "saved"
+    );
+
+  }
+
+  catch (error) {
+
+    console.error(
+      "Backup failed:",
+      error
+    );
+
+
+    setSaveStatus(
+      "Backup failed",
+      "error"
+    );
+
+
+    alert(
+      "Backup could not be created."
+    );
 
   }
 
@@ -5326,133 +5505,346 @@ function previousFinalPage() {
 
 
 
-function nextFinalPage() {
+// =========================================================
+// RESTORE
+// =========================================================
 
-  if (
-    finalPreviewIndex <
-    finalPreviewPages.length -
-    1
-  ) {
+function openRestorePicker() {
 
-    finalPreviewIndex +=
-      1;
-
-
-    renderFinalCurrentPage();
-
-  }
+  elements.restorePicker?.click();
 
 }
 
 
 
-elements.previousPageBtn
-  .addEventListener(
-
-    "click",
-
-    previousFinalPage
-
-  );
-
-
-
-elements.nextPageBtn
-  .addEventListener(
-
-    "click",
-
-    nextFinalPage
-
-  );
-
-
-
-// =========================================================
-// KEYBOARD
-// =========================================================
-
-document.addEventListener(
-
-  "keydown",
-
-  function(event) {
-
-
-    const preflightOpen =
-      elements.preflightModal
-        .classList
-        .contains(
-          "open"
-        );
-
-
-    if (
-      preflightOpen &&
-      event.key ===
-      "Escape"
-    ) {
-
-      closePreflight();
-
-      return;
-
-    }
-
-
-    const finalOpen =
-      elements.finalPreview
-        .classList
-        .contains(
-          "open"
-        );
-
-
-    if (!finalOpen) {
-
-      return;
-
-    }
-
-
-    if (
-      event.key ===
-      "ArrowLeft"
-    ) {
-
-      event.preventDefault();
-
-      previousFinalPage();
-
-    }
-
-
-    else if (
-      event.key ===
-      "ArrowRight"
-    ) {
-
-      event.preventDefault();
-
-      nextFinalPage();
-
-    }
-
-
-    else if (
-      event.key ===
-      "Escape"
-    ) {
-
-      event.preventDefault();
-
-      closeFinalPreview();
-
-    }
-
-  }
-
+elements.restoreBtn?.addEventListener(
+  "click",
+  openRestorePicker
 );
+
+
+elements.restoreBtnSecondary?.addEventListener(
+  "click",
+  openRestorePicker
+);
+
+
+
+elements.restorePicker?.addEventListener(
+  "change",
+  async function(event) {
+
+    const file =
+      event.target.files[0];
+
+
+    event.target.value =
+      "";
+
+
+    if (!file) {
+
+      return;
+
+    }
+
+
+    if (
+      !confirm(
+        "Restore this backup? Your current browser album will be replaced."
+      )
+    ) {
+
+      return;
+
+    }
+
+
+    await restoreAlbumBackup(
+      file
+    );
+
+  }
+);
+
+
+
+async function restoreAlbumBackup(
+  file
+) {
+
+  try {
+
+    const encoder =
+      new TextEncoder();
+
+
+    const magicBytes =
+      encoder.encode(
+        BACKUP_MAGIC
+      );
+
+
+    const prefixLength =
+      magicBytes.length +
+      4;
+
+
+    const prefix =
+      await file
+        .slice(
+          0,
+          prefixLength
+        )
+        .arrayBuffer();
+
+
+    const prefixBytes =
+      new Uint8Array(
+        prefix,
+        0,
+        magicBytes.length
+      );
+
+
+    for (
+      let i = 0;
+      i <
+      magicBytes.length;
+      i++
+    ) {
+
+      if (
+        prefixBytes[i] !==
+        magicBytes[i]
+      ) {
+
+        throw new Error(
+          "Invalid backup."
+        );
+
+      }
+
+    }
+
+
+    const headerLength =
+      new DataView(
+        prefix,
+        magicBytes.length,
+        4
+      ).getUint32(
+        0,
+        true
+      );
+
+
+    const headerStart =
+      prefixLength;
+
+
+    const headerEnd =
+      headerStart +
+      headerLength;
+
+
+    const metadata =
+      JSON.parse(
+        await file
+          .slice(
+            headerStart,
+            headerEnd
+          )
+          .text()
+      );
+
+
+    let offset =
+      headerEnd;
+
+
+    const restored =
+      [];
+
+
+    for (
+      const photoData
+      of metadata.photos
+    ) {
+
+      const end =
+        offset +
+        photoData.size;
+
+
+      const blob =
+        file.slice(
+          offset,
+          end,
+          photoData.type
+        );
+
+
+      offset =
+        end;
+
+
+      const photo = {
+
+        id:
+          photoData.id ||
+          createID(),
+
+        fileName:
+          photoData.fileName ||
+          "Photo",
+
+        width:
+          photoData.width ||
+          0,
+
+        height:
+          photoData.height ||
+          0,
+
+        date:
+          photoData.date ||
+          "",
+
+        location:
+          photoData.location ||
+          "",
+
+        description:
+          photoData.description ||
+          "",
+
+        fit:
+          photoData.fit ||
+          "contain",
+
+        zoom:
+          photoData.zoom ||
+          1,
+
+        positionX:
+          photoData.positionX ??
+          50,
+
+        positionY:
+          photoData.positionY ??
+          50,
+
+        rotation:
+          photoData.rotation ||
+          0,
+
+        pageLayout:
+          photoData.pageLayout ||
+          "single",
+
+        file:
+          blob,
+
+        thumbUrl:
+          "",
+
+        runtimeUrl:
+          ""
+
+      };
+
+
+      normalizePhoto(
+        photo
+      );
+
+
+      restored.push(
+        photo
+      );
+
+    }
+
+
+    releaseAllRuntimeUrls();
+
+    releaseAllThumbnailUrls();
+
+
+    state =
+      createDefaultState();
+
+
+    state.bookTitle =
+      metadata.bookTitle ||
+      "Our Memory Book";
+
+
+    state.theme =
+      metadata.theme ||
+      "classic";
+
+
+    state.showPageNumbers =
+      metadata.showPageNumbers !==
+      false;
+
+
+    state.cover = {
+      ...state.cover,
+      ...(metadata.cover || {})
+    };
+
+
+    state.photos =
+      restored;
+
+
+    normalizeCover();
+
+    ensureCoverPhoto();
+
+    currentPreviewIndex =
+      0;
+
+
+    syncControls();
+
+    renderEditorShell();
+
+    renderCurrentPreviewPage();
+
+
+    await saveProject();
+
+
+    setTimeout(
+      generateMissingThumbnailsSequentially,
+      250
+    );
+
+
+    alert(
+      "Album restored successfully."
+    );
+
+  }
+
+  catch (error) {
+
+    console.error(
+      error
+    );
+
+
+    alert(
+      "That backup file could not be restored."
+    );
+
+  }
+
+}
 
 
 
@@ -5460,130 +5852,63 @@ document.addEventListener(
 // PREFLIGHT
 // =========================================================
 
-elements.preflightBtn
-  .addEventListener(
-
-    "click",
-
-    openPreflight
-
-  );
+elements.preflightBtn?.addEventListener(
+  "click",
+  openPreflight
+);
 
 
-
-elements.closePreflightBtn
-  .addEventListener(
-
-    "click",
-
-    closePreflight
-
-  );
+elements.finalCheckBtn?.addEventListener(
+  "click",
+  openPreflight
+);
 
 
-
-elements.runPreflightAgainBtn
-  .addEventListener(
-
-    "click",
-
-    renderPreflight
-
-  );
+elements.closePreflightBtn?.addEventListener(
+  "click",
+  closePreflight
+);
 
 
-
-elements.preflightPrintBtn
-  .addEventListener(
-
-    "click",
-
-    prepareAndPrint
-
-  );
+elements.runPreflightAgainBtn?.addEventListener(
+  "click",
+  renderPreflight
+);
 
 
-
-elements.preflightModal
-  .querySelector(
-    ".modal-backdrop"
-  )
-  .addEventListener(
-
-    "click",
-
-    closePreflight
-
-  );
-
-
-
-// =========================================================
-// OPEN PREFLIGHT
-// =========================================================
 
 function openPreflight() {
 
   renderPreflight();
 
 
-  elements.preflightModal
-    .classList
-    .add(
-      "open"
-    );
+  elements.preflightModal?.classList.add(
+    "open"
+  );
 
 
-  elements.preflightModal
-    .setAttribute(
-      "aria-hidden",
-      "false"
-    );
-
-
-  document.body
-    .classList
-    .add(
-      "modal-open"
-    );
+  document.body.classList.add(
+    "modal-open"
+  );
 
 }
 
 
-
-// =========================================================
-// CLOSE PREFLIGHT
-// =========================================================
 
 function closePreflight() {
 
-  elements.preflightModal
-    .classList
-    .remove(
-      "open"
-    );
+  elements.preflightModal?.classList.remove(
+    "open"
+  );
 
 
-  elements.preflightModal
-    .setAttribute(
-      "aria-hidden",
-      "true"
-    );
-
-
-  document.body
-    .classList
-    .remove(
-      "modal-open"
-    );
+  document.body.classList.remove(
+    "modal-open"
+  );
 
 }
 
 
-
-// =========================================================
-// RUN PREFLIGHT
-// =========================================================
 
 function runPreflightChecks() {
 
@@ -5595,111 +5920,8 @@ function runPreflightChecks() {
     buildPageGroups();
 
 
-  const assignmentMap =
-    getPageAssignmentMap();
-
-
-  if (
-    state.photos.length ===
-    0
-  ) {
-
-    issues.push({
-
-      severity:
-        "error",
-
-      title:
-        "Album has no photos",
-
-      detail:
-        "Add at least one photograph before exporting."
-
-    });
-
-  }
-
-
-
-  if (
-    state.cover.enabled
-  ) {
-
-
-    const coverPhoto =
-      getCoverPhoto();
-
-
-    if (!coverPhoto) {
-
-      issues.push({
-
-        severity:
-          "error",
-
-        title:
-          "Cover photo is missing",
-
-        detail:
-          "Select a photograph for the album cover."
-
-      });
-
-    }
-
-
-    else {
-
-
-      const shortEdge =
-        Math.min(
-
-          coverPhoto.width ||
-          0,
-
-          coverPhoto.height ||
-          0
-
-        );
-
-
-      if (
-        shortEdge <
-        1500
-      ) {
-
-        issues.push({
-
-          severity:
-            "warning",
-
-          title:
-            "Cover photo may be low resolution",
-
-          detail:
-            "The cover photo is " +
-            coverPhoto.width +
-            " × " +
-            coverPhoto.height +
-            " px. A larger original may print more sharply.",
-
-          photoId:
-            coverPhoto.id
-
-        });
-
-      }
-
-    }
-
-  }
-
-
-
   groups.forEach(
-
     function(group) {
-
 
       if (
         group.incomplete
@@ -5721,69 +5943,21 @@ function runPreflightChecks() {
             ].label +
             " expects " +
             group.requestedCount +
-            " photos, but only " +
-            group.photos.length +
-            " remain in the album.",
-
-          photoId:
-            group.leaderId
+            " photos."
 
         });
 
       }
 
     }
-
   );
 
 
-
   state.photos.forEach(
-
     function(photo, index) {
 
-
-      const photoNumber =
+      const number =
         index + 1;
-
-
-      const assignment =
-        assignmentMap.get(
-          photo.id
-        );
-
-
-      const layout =
-        assignment
-          ? assignment.layout
-          : "single";
-
-
-      if (
-        !photo.width ||
-        !photo.height
-      ) {
-
-        issues.push({
-
-          severity:
-            "error",
-
-          title:
-            "Photo " +
-            photoNumber +
-            " could not be measured",
-
-          detail:
-            photo.fileName +
-            " may not have loaded correctly.",
-
-          photoId:
-            photo.id
-
-        });
-
-      }
 
 
       if (
@@ -5797,7 +5971,7 @@ function runPreflightChecks() {
 
           title:
             "Photo " +
-            photoNumber +
+            number +
             " is missing a date",
 
           detail:
@@ -5822,7 +5996,7 @@ function runPreflightChecks() {
 
           title:
             "Photo " +
-            photoNumber +
+            number +
             " is missing a location",
 
           detail:
@@ -5847,97 +6021,11 @@ function runPreflightChecks() {
 
           title:
             "Photo " +
-            photoNumber +
+            number +
             " has no description",
 
           detail:
-            "Add a short memory if you want every photo to include text.",
-
-          photoId:
-            photo.id
-
-        });
-
-      }
-
-
-
-      const recommendedShortEdge =
-        getRecommendedShortEdge(
-          layout
-        );
-
-
-      const actualShortEdge =
-        Math.min(
-
-          photo.width ||
-          0,
-
-          photo.height ||
-          0
-
-        );
-
-
-      if (
-        actualShortEdge > 0 &&
-        actualShortEdge <
-        recommendedShortEdge
-      ) {
-
-        issues.push({
-
-          severity:
-            "warning",
-
-          title:
-            "Photo " +
-            photoNumber +
-            " may print soft",
-
-          detail:
-            photo.width +
-            " × " +
-            photo.height +
-            " px in the " +
-            LAYOUTS[
-              layout
-            ].label +
-            " layout. Consider using a higher-resolution original.",
-
-          photoId:
-            photo.id
-
-        });
-
-      }
-
-
-
-      const descriptionLimit =
-        getDescriptionRecommendation(
-          layout
-        );
-
-
-      if (
-        photo.description.length >
-        descriptionLimit
-      ) {
-
-        issues.push({
-
-          severity:
-            "warning",
-
-          title:
-            "Photo " +
-            photoNumber +
-            " has a long description",
-
-          detail:
-            "This layout has limited caption space. Some text may be visually shortened in the page design.",
+            photo.fileName,
 
           photoId:
             photo.id
@@ -5947,249 +6035,94 @@ function runPreflightChecks() {
       }
 
     }
-
   );
 
 
-
-  const errors =
-    issues.filter(
-
-      function(issue) {
-
-        return (
-          issue.severity ===
-          "error"
-        );
-
-      }
-
-    );
-
-
-  const warnings =
-    issues.filter(
-
-      function(issue) {
-
-        return (
-          issue.severity ===
-          "warning"
-        );
-
-      }
-
-    );
-
-
-  const totalPages =
-    groups.length +
-
-    (
-      state.cover.enabled
-        ? 1
-        : 0
-    );
-
-
   return {
-
-    issues:
-      issues,
-
-    errors:
-      errors,
-
-    warnings:
-      warnings,
 
     photos:
       state.photos.length,
 
     pages:
-      totalPages
+      buildBookPageData().length,
+
+    errors:
+      issues.filter(
+        item =>
+          item.severity ===
+          "error"
+      ),
+
+    warnings:
+      issues.filter(
+        item =>
+          item.severity ===
+          "warning"
+      ),
+
+    issues:
+      issues
 
   };
 
 }
 
 
-
-// =========================================================
-// PRINT RESOLUTION RECOMMENDATION
-// =========================================================
-
-function getRecommendedShortEdge(
-  layout
-) {
-
-  const values = {
-
-    single:
-      1400,
-
-    full:
-      1600,
-
-    "two-horizontal":
-      950,
-
-    "two-vertical":
-      900,
-
-    "three-featured":
-      750,
-
-    "four-grid":
-      650,
-
-    scrapbook:
-      700
-
-  };
-
-
-  return values[layout] ||
-    1000;
-
-}
-
-
-
-// =========================================================
-// DESCRIPTION LENGTH RECOMMENDATION
-// =========================================================
-
-function getDescriptionRecommendation(
-  layout
-) {
-
-  const values = {
-
-    single:
-      450,
-
-    full:
-      300,
-
-    "two-horizontal":
-      180,
-
-    "two-vertical":
-      180,
-
-    "three-featured":
-      140,
-
-    "four-grid":
-      90,
-
-    scrapbook:
-      110
-
-  };
-
-
-  return values[layout] ||
-    200;
-
-}
-
-
-
-// =========================================================
-// RENDER PREFLIGHT
-// =========================================================
 
 function renderPreflight() {
+
+  if (
+    !elements.preflightSummary ||
+    !elements.preflightIssues
+  ) {
+
+    return;
+
+  }
+
 
   const result =
     runPreflightChecks();
 
 
-
   elements.preflightSummary.innerHTML = `
 
     <div class="preflight-stat">
-
-      <strong>
-        ${result.photos}
-      </strong>
-
-      <span>
-        Photos
-      </span>
-
+      <strong>${result.photos}</strong>
+      <span>Photos</span>
     </div>
 
-
     <div class="preflight-stat">
-
-      <strong>
-        ${result.pages}
-      </strong>
-
-      <span>
-        A4 Pages
-      </span>
-
+      <strong>${result.pages}</strong>
+      <span>Pages</span>
     </div>
 
-
     <div class="preflight-stat">
-
-      <strong>
-        ${result.errors.length}
-      </strong>
-
-      <span>
-        Errors
-      </span>
-
+      <strong>${result.errors.length}</strong>
+      <span>Errors</span>
     </div>
 
-
     <div class="preflight-stat">
-
-      <strong>
-        ${result.warnings.length}
-      </strong>
-
-      <span>
-        Warnings
-      </span>
-
+      <strong>${result.warnings.length}</strong>
+      <span>Warnings</span>
     </div>
 
   `;
 
 
-
   elements.preflightIssueCount.textContent =
-
     result.issues.length +
-
-    (
-      result.issues.length ===
-      1
-
-        ? " item"
-
-        : " items"
-    );
-
+    " items";
 
 
   elements.preflightIssues.innerHTML =
     "";
 
 
-
   if (
     result.issues.length ===
     0
   ) {
-
 
     elements.preflightIssues.innerHTML = `
 
@@ -6200,25 +6133,20 @@ function renderPreflight() {
         </strong>
 
         <span>
-          No missing information, incomplete layouts,
-          or image-quality warnings were detected.
+          No issues were detected.
         </span>
 
       </div>
 
     `;
 
-
     return;
 
   }
 
 
-
   result.issues.forEach(
-
     function(issue) {
-
 
       const row =
         document.createElement(
@@ -6231,137 +6159,36 @@ function renderPreflight() {
         issue.severity;
 
 
+      row.innerHTML = `
 
-      const icon =
-        document.createElement(
-          "div"
-        );
+        <div class="issue-icon">
+          ⚠
+        </div>
 
+        <div class="issue-copy">
 
-      icon.className =
-        "issue-icon";
+          <strong>
+            ${escapeHTML(
+              issue.title
+            )}
+          </strong>
 
+          <span>
+            ${escapeHTML(
+              issue.detail
+            )}
+          </span>
 
-      icon.textContent =
-        issue.severity ===
-        "error"
+        </div>
 
-          ? "!"
-
-          : "⚠";
-
-
-
-      const copy =
-        document.createElement(
-          "div"
-        );
+      `;
 
 
-      copy.className =
-        "issue-copy";
-
-
-      const title =
-        document.createElement(
-          "strong"
-        );
-
-
-      title.textContent =
-        issue.title;
-
-
-      const detail =
-        document.createElement(
-          "span"
-        );
-
-
-      detail.textContent =
-        issue.detail;
-
-
-      copy.appendChild(
-        title
+      elements.preflightIssues.appendChild(
+        row
       );
-
-
-      copy.appendChild(
-        detail
-      );
-
-
-      row.appendChild(
-        icon
-      );
-
-
-      row.appendChild(
-        copy
-      );
-
-
-
-      if (
-        issue.photoId
-      ) {
-
-
-        const reviewButton =
-          document.createElement(
-            "button"
-          );
-
-
-        reviewButton.type =
-          "button";
-
-
-        reviewButton.className =
-          "issue-review";
-
-
-        reviewButton.textContent =
-          "Review";
-
-
-        reviewButton.addEventListener(
-
-          "click",
-
-          function() {
-
-
-            closePreflight();
-
-
-            closeFinalPreview();
-
-
-            scrollToPhotoCard(
-              issue.photoId
-            );
-
-          }
-
-        );
-
-
-        row.appendChild(
-          reviewButton
-        );
-
-      }
-
-
-      elements.preflightIssues
-        .appendChild(
-          row
-        );
 
     }
-
   );
 
 }
@@ -6369,950 +6196,7 @@ function renderPreflight() {
 
 
 // =========================================================
-// SCROLL TO PHOTO CARD
-// =========================================================
-
-function scrollToPhotoCard(
-  photoId
-) {
-
-  const card =
-    elements.photoEditorList
-      .querySelector(
-        '[data-id="' +
-        photoId +
-        '"]'
-      );
-
-
-  if (!card) {
-
-    return;
-
-  }
-
-
-  card.scrollIntoView({
-
-    behavior:
-      "smooth",
-
-    block:
-      "center"
-
-  });
-
-
-  card.classList.add(
-    "highlight-card"
-  );
-
-
-  setTimeout(
-
-    function() {
-
-      card.classList.remove(
-        "highlight-card"
-      );
-
-    },
-
-    2200
-
-  );
-
-}
-
-
-
-// =========================================================
-// BACKUP BUTTONS
-// =========================================================
-
-elements.backupBtn
-  .addEventListener(
-
-    "click",
-
-    createAlbumBackup
-
-  );
-
-
-
-elements.backupBtnSecondary
-  .addEventListener(
-
-    "click",
-
-    createAlbumBackup
-
-  );
-
-
-
-// =========================================================
-// CREATE ALBUM BACKUP
-// =========================================================
-
-async function createAlbumBackup() {
-
-  if (
-    state.photos.length ===
-    0
-  ) {
-
-    alert(
-      "Add photos before creating an album backup."
-    );
-
-    return;
-
-  }
-
-
-  try {
-
-
-    setSaveStatus(
-      "Building backup...",
-      "saving"
-    );
-
-
-    await saveProject();
-
-
-
-    const photoMetadata =
-      state.photos.map(
-
-        function(photo) {
-
-
-          return {
-
-            id:
-              photo.id,
-
-            fileName:
-              photo.fileName,
-
-            width:
-              photo.width,
-
-            height:
-              photo.height,
-
-            date:
-              photo.date,
-
-            location:
-              photo.location,
-
-            description:
-              photo.description,
-
-            fit:
-              photo.fit,
-
-            zoom:
-              photo.zoom,
-
-            positionX:
-              photo.positionX,
-
-            positionY:
-              photo.positionY,
-
-            rotation:
-              photo.rotation,
-
-            pageLayout:
-              photo.pageLayout,
-
-            size:
-              photo.file.size,
-
-            type:
-              photo.file.type ||
-              "application/octet-stream"
-
-          };
-
-        }
-
-      );
-
-
-
-    const metadata = {
-
-      format:
-        "MemoryBook",
-
-      version:
-        BACKUP_VERSION,
-
-      exportedAt:
-        new Date()
-          .toISOString(),
-
-      bookTitle:
-        state.bookTitle,
-
-      theme:
-        state.theme,
-
-      showPageNumbers:
-        state.showPageNumbers,
-
-      cover:
-        {
-
-          ...state.cover
-
-        },
-
-      photos:
-        photoMetadata
-
-    };
-
-
-
-    const encoder =
-      new TextEncoder();
-
-
-    const magicBytes =
-      encoder.encode(
-        BACKUP_MAGIC
-      );
-
-
-    const headerBytes =
-      encoder.encode(
-        JSON.stringify(
-          metadata
-        )
-      );
-
-
-
-    const lengthBuffer =
-      new ArrayBuffer(
-        4
-      );
-
-
-    new DataView(
-      lengthBuffer
-    ).setUint32(
-
-      0,
-
-      headerBytes.length,
-
-      true
-
-    );
-
-
-
-    const blobParts = [
-
-      magicBytes,
-
-      lengthBuffer,
-
-      headerBytes
-
-    ];
-
-
-
-    state.photos.forEach(
-
-      function(photo) {
-
-        blobParts.push(
-          photo.file
-        );
-
-      }
-
-    );
-
-
-
-    const backupBlob =
-      new Blob(
-
-        blobParts,
-
-        {
-          type:
-            "application/octet-stream"
-        }
-
-      );
-
-
-
-    const backupURL =
-      URL.createObjectURL(
-        backupBlob
-      );
-
-
-    const anchor =
-      document.createElement(
-        "a"
-      );
-
-
-    anchor.href =
-      backupURL;
-
-
-    anchor.download =
-      sanitizeFileName(
-        state.bookTitle
-      ) +
-      ".memorybook";
-
-
-    document.body.appendChild(
-      anchor
-    );
-
-
-    anchor.click();
-
-
-    anchor.remove();
-
-
-
-    setTimeout(
-
-      function() {
-
-        URL.revokeObjectURL(
-          backupURL
-        );
-
-      },
-
-      3000
-
-    );
-
-
-    setSaveStatus(
-      "Backup created",
-      "saved"
-    );
-
-  }
-
-  catch (error) {
-
-
-    console.error(
-      "Backup error:",
-      error
-    );
-
-
-    setSaveStatus(
-      "Backup failed",
-      "error"
-    );
-
-
-    alert(
-      "The album backup could not be created."
-    );
-
-  }
-
-}
-
-
-
-// =========================================================
-// RESTORE BUTTONS
-// =========================================================
-
-function openRestorePicker() {
-
-  elements.restorePicker.click();
-
-}
-
-
-
-elements.restoreBtn
-  .addEventListener(
-
-    "click",
-
-    openRestorePicker
-
-  );
-
-
-
-elements.restoreBtnSecondary
-  .addEventListener(
-
-    "click",
-
-    openRestorePicker
-
-  );
-
-
-
-// =========================================================
-// RESTORE PICKER
-// =========================================================
-
-elements.restorePicker
-  .addEventListener(
-
-    "change",
-
-    async function(event) {
-
-
-      const file =
-        event.target.files[
-          0
-        ];
-
-
-      event.target.value =
-        "";
-
-
-      if (!file) {
-
-        return;
-
-      }
-
-
-      const confirmed =
-        confirm(
-
-          "Restore this album backup? Your current browser album will be replaced."
-
-        );
-
-
-      if (!confirmed) {
-
-        return;
-
-      }
-
-
-      await restoreAlbumBackup(
-        file
-      );
-
-    }
-
-  );
-
-
-
-// =========================================================
-// RESTORE ALBUM BACKUP
-// =========================================================
-
-async function restoreAlbumBackup(
-  file
-) {
-
-  try {
-
-
-    setSaveStatus(
-      "Restoring...",
-      "saving"
-    );
-
-
-    const encoder =
-      new TextEncoder();
-
-
-    const magicBytes =
-      encoder.encode(
-        BACKUP_MAGIC
-      );
-
-
-    const prefixLength =
-      magicBytes.length +
-      4;
-
-
-
-    if (
-      file.size <
-      prefixLength
-    ) {
-
-      throw new Error(
-        "File is too small."
-      );
-
-    }
-
-
-
-    const prefixBuffer =
-      await file
-        .slice(
-          0,
-          prefixLength
-        )
-        .arrayBuffer();
-
-
-
-    const prefixBytes =
-      new Uint8Array(
-        prefixBuffer,
-        0,
-        magicBytes.length
-      );
-
-
-
-    for (
-      let index = 0;
-      index <
-      magicBytes.length;
-      index += 1
-    ) {
-
-      if (
-        prefixBytes[index] !==
-        magicBytes[index]
-      ) {
-
-        throw new Error(
-          "Not a Memory Book backup."
-        );
-
-      }
-
-    }
-
-
-
-    const headerLength =
-      new DataView(
-        prefixBuffer,
-        magicBytes.length,
-        4
-      ).getUint32(
-        0,
-        true
-      );
-
-
-
-    const headerStart =
-      prefixLength;
-
-
-    const headerEnd =
-      headerStart +
-      headerLength;
-
-
-
-    if (
-      headerEnd >
-      file.size
-    ) {
-
-      throw new Error(
-        "Backup header is damaged."
-      );
-
-    }
-
-
-
-    const headerText =
-      await file
-        .slice(
-          headerStart,
-          headerEnd
-        )
-        .text();
-
-
-
-    const metadata =
-      JSON.parse(
-        headerText
-      );
-
-
-
-    if (
-      metadata.format !==
-      "MemoryBook"
-    ) {
-
-      throw new Error(
-        "Unknown backup format."
-      );
-
-    }
-
-
-
-    if (
-      !Array.isArray(
-        metadata.photos
-      )
-    ) {
-
-      throw new Error(
-        "Photo information is missing."
-      );
-
-    }
-
-
-
-    let dataOffset =
-      headerEnd;
-
-
-    const restoredPhotos =
-      [];
-
-
-
-    metadata.photos.forEach(
-
-      function(photoData) {
-
-
-        const photoSize =
-          Number(
-            photoData.size
-          );
-
-
-        if (
-          !Number.isFinite(
-            photoSize
-          ) ||
-          photoSize <
-          0
-        ) {
-
-          throw new Error(
-            "Invalid photo size."
-          );
-
-        }
-
-
-
-        const endOffset =
-          dataOffset +
-          photoSize;
-
-
-
-        if (
-          endOffset >
-          file.size
-        ) {
-
-          throw new Error(
-            "Backup photo data is incomplete."
-          );
-
-        }
-
-
-
-        const photoBlob =
-          file.slice(
-
-            dataOffset,
-
-            endOffset,
-
-            photoData.type ||
-            "application/octet-stream"
-
-          );
-
-
-        dataOffset =
-          endOffset;
-
-
-
-        const photoURL =
-          URL.createObjectURL(
-            photoBlob
-          );
-
-
-
-        const photo = {
-
-          id:
-            photoData.id ||
-            createID(),
-
-          fileName:
-            photoData.fileName ||
-            "Photo",
-
-          width:
-            numberOr(
-              photoData.width,
-              0
-            ),
-
-          height:
-            numberOr(
-              photoData.height,
-              0
-            ),
-
-          date:
-            photoData.date ||
-            "",
-
-          location:
-            photoData.location ||
-            "",
-
-          description:
-            photoData.description ||
-            "",
-
-          fit:
-            photoData.fit ||
-            "contain",
-
-          zoom:
-            numberOr(
-              photoData.zoom,
-              1
-            ),
-
-          positionX:
-            numberOr(
-              photoData.positionX,
-              50
-            ),
-
-          positionY:
-            numberOr(
-              photoData.positionY,
-              50
-            ),
-
-          rotation:
-            numberOr(
-              photoData.rotation,
-              0
-            ),
-
-          pageLayout:
-            LAYOUTS[
-              photoData.pageLayout
-            ]
-
-              ? photoData.pageLayout
-
-              : "single",
-
-          file:
-            photoBlob,
-
-          url:
-            photoURL
-
-        };
-
-
-        normalizePhoto(
-          photo
-        );
-
-
-        restoredPhotos.push(
-          photo
-        );
-
-      }
-
-    );
-
-
-
-    revokeAllPhotoURLs();
-
-
-
-    state =
-      createDefaultState();
-
-
-
-    state.bookTitle =
-      metadata.bookTitle ||
-      "Our Memory Book";
-
-
-    state.theme =
-      metadata.theme ||
-      "classic";
-
-
-    state.showPageNumbers =
-      metadata.showPageNumbers !==
-      false;
-
-
-    state.cover = {
-
-      ...state.cover,
-
-      ...(
-        metadata.cover ||
-        {}
-      )
-
-    };
-
-
-    normalizeCover();
-
-
-    state.photos =
-      restoredPhotos;
-
-
-    ensureCoverPhoto();
-
-
-    syncControls();
-
-
-    renderEverything();
-
-
-    await saveProject();
-
-
-    setSaveStatus(
-      "Album restored",
-      "saved"
-    );
-
-
-    alert(
-      "Album restored successfully."
-    );
-
-  }
-
-  catch (error) {
-
-
-    console.error(
-      "Restore error:",
-      error
-    );
-
-
-    setSaveStatus(
-      "Restore failed",
-      "error"
-    );
-
-
-    alert(
-      "This backup could not be restored. Make sure you selected a valid .memorybook file."
-    );
-
-  }
-
-}
-
-
-
-// =========================================================
-// SANITIZE BACKUP FILE NAME
-// =========================================================
-
-function sanitizeFileName(value) {
-
-  const clean =
-    String(
-      value ||
-      "memory-book"
-    )
-
-      .replace(
-        /[<>:"/\\|?*\x00-\x1F]/g,
-        ""
-      )
-
-      .trim()
-
-      .replace(
-        /\s+/g,
-        "-"
-      );
-
-
-  return clean ||
-    "memory-book";
-
-}
-
-
-
-// =========================================================
-// PRINT BUTTONS
-// =========================================================
-
-elements.printBtn
-  .addEventListener(
-
-    "click",
-
-    prepareAndPrint
-
-  );
-
-
-
-// =========================================================
-// PREPARE AND PRINT
+// PRINT SAFETY
 // =========================================================
 
 async function prepareAndPrint() {
@@ -7323,7 +6207,7 @@ async function prepareAndPrint() {
   ) {
 
     alert(
-      "Add at least one photo before printing."
+      "Add at least one photo first."
     );
 
     return;
@@ -7331,166 +6215,103 @@ async function prepareAndPrint() {
   }
 
 
-  try {
+  if (
+    isIOSDevice()
+  ) {
 
-
-    setSaveStatus(
-      "Preparing print...",
-      "saving"
+    alert(
+      "For now, full album printing is disabled on iPhone so Safari does not crash again. Your album is safe. Use Backup Album first. We will add the mobile-safe PDF exporter next."
     );
 
-
-    await saveProject();
-
-
-
-    renderPreview();
-
-
-
-    if (
-      document.fonts &&
-      document.fonts.ready
-    ) {
-
-      await document.fonts.ready;
-
-    }
-
-
-
-    await waitForImages(
-      elements.bookPreview
-    );
-
-
-
-    setSaveStatus(
-      "Print ready",
-      "saved"
-    );
-
-
-
-    window.print();
+    return;
 
   }
 
-  catch (error) {
 
-
-    console.error(
-      "Print preparation error:",
-      error
-    );
-
-
-    setSaveStatus(
-      "Print preparation warning",
-      "error"
-    );
-
-
-    window.print();
-
-  }
+  // Desktop fallback.
+  // Rebuild the whole album only on non-iOS.
+  await printDesktopAlbum();
 
 }
 
 
 
-// =========================================================
-// WAIT FOR ALL IMAGES
-// =========================================================
+async function printDesktopAlbum() {
 
-async function waitForImages(root) {
-
-  const images =
-    Array.from(
-      root.querySelectorAll(
-        "img"
-      )
-    );
+  const pages =
+    buildBookPageData();
 
 
-  const promises =
-    images.map(
-
-      function(image) {
+  elements.bookPreview.innerHTML =
+    "";
 
 
-        if (
-          image.complete &&
-          image.naturalWidth >
-          0
-        ) {
-
-          if (
-            typeof image.decode ===
-            "function"
-          ) {
-
-            return image
-              .decode()
-              .catch(
-                function() {}
-              );
-
-          }
+  releaseAllRuntimeUrls();
 
 
-          return Promise.resolve();
+  pages.forEach(
+    function(data) {
 
-        }
-
-
-
-        return new Promise(
-
-          function(resolve) {
-
-
-            image.addEventListener(
-
-              "load",
-
-              resolve,
-
-              {
-                once:
-                  true
-              }
-
+      const page =
+        data.type ===
+        "cover"
+          ? createCoverPage()
+          : createContentPage(
+              data.group
             );
 
 
-            image.addEventListener(
+      elements.bookPreview.appendChild(
+        page
+      );
 
-              "error",
-
-              resolve,
-
-              {
-                once:
-                  true
-              }
-
-            );
-
-          }
-
-        );
-
-      }
-
-    );
+    }
+  );
 
 
-  await Promise.all(
-    promises
+  if (
+    document.fonts?.ready
+  ) {
+
+    await document.fonts.ready;
+
+  }
+
+
+  window.print();
+
+
+  setTimeout(
+    function() {
+
+      releaseAllRuntimeUrls();
+
+      renderCurrentPreviewPage();
+
+    },
+    1000
   );
 
 }
+
+
+
+elements.printBtn?.addEventListener(
+  "click",
+  prepareAndPrint
+);
+
+
+elements.finalPrintBtn?.addEventListener(
+  "click",
+  prepareAndPrint
+);
+
+
+elements.preflightPrintBtn?.addEventListener(
+  "click",
+  prepareAndPrint
+);
 
 
 
@@ -7498,117 +6319,161 @@ async function waitForImages(root) {
 // NEW BOOK
 // =========================================================
 
-elements.newBookBtn
-  .addEventListener(
+elements.newBookBtn?.addEventListener(
+  "click",
+  async function() {
 
-    "click",
+    if (
+      !confirm(
+        "Start a new album? Your current album stored in this browser will be deleted."
+      )
+    ) {
 
-    async function() {
+      return;
+
+    }
 
 
-      const confirmed =
-        confirm(
+    releaseAllRuntimeUrls();
 
-          "Start a new album? Your current photos and album settings will be removed from this browser. Create a Backup first if you want to keep them."
+    releaseAllThumbnailUrls();
 
+
+    state =
+      createDefaultState();
+
+
+    try {
+
+      const database =
+        await openDatabase();
+
+
+      const transaction =
+        database.transaction(
+          STORE_NAME,
+          "readwrite"
         );
 
 
-      if (!confirmed) {
-
-        return;
-
-      }
-
-
-      revokeAllPhotoURLs();
-
-
-      state =
-        createDefaultState();
-
-
-
-      try {
-
-
-        const database =
-          await openDatabase();
-
-
-        const transaction =
-          database.transaction(
-
-            STORE_NAME,
-
-            "readwrite"
-
-          );
-
-
-        transaction
-          .objectStore(
-            STORE_NAME
-          )
-          .delete(
-            PROJECT_KEY
-          );
-
-
-        await new Promise(
-
-          function(resolve) {
-
-            transaction.oncomplete =
-              resolve;
-
-          }
-
+      transaction
+        .objectStore(
+          STORE_NAME
+        )
+        .delete(
+          PROJECT_KEY
         );
 
 
-        database.close();
+      database.close();
 
-      }
+    }
 
-      catch (error) {
+    catch (error) {
 
-        console.error(
-          error
-        );
-
-      }
-
-
-
-      syncControls();
-
-
-      renderEverything();
-
-
-      closeFinalPreview();
-
-
-      closePreflight();
-
-
-      setSaveStatus(
-        "New album",
-        "saved"
+      console.error(
+        error
       );
 
     }
 
-  );
+
+    currentPreviewIndex =
+      0;
+
+
+    syncControls();
+
+    renderEditorShell();
+
+    renderCurrentPreviewPage();
+
+
+    setSaveStatus(
+      "New album",
+      "saved"
+    );
+
+  }
+);
 
 
 
 // =========================================================
-// DATE FORMAT
+// FINAL PREVIEW KEYBOARD
 // =========================================================
 
-function formatDate(value) {
+document.addEventListener(
+  "keydown",
+  function(event) {
+
+    if (
+      elements.preflightModal?.classList.contains(
+        "open"
+      ) &&
+      event.key ===
+      "Escape"
+    ) {
+
+      closePreflight();
+
+      return;
+
+    }
+
+
+    if (
+      !elements.finalPreview?.classList.contains(
+        "open"
+      )
+    ) {
+
+      return;
+
+    }
+
+
+    if (
+      event.key ===
+      "ArrowLeft"
+    ) {
+
+      elements.previousPageBtn.click();
+
+    }
+
+
+    else if (
+      event.key ===
+      "ArrowRight"
+    ) {
+
+      elements.nextPageBtn.click();
+
+    }
+
+
+    else if (
+      event.key ===
+      "Escape"
+    ) {
+
+      closeFinalPreview();
+
+    }
+
+  }
+);
+
+
+
+// =========================================================
+// FORMAT DATE
+// =========================================================
+
+function formatDate(
+  value
+) {
 
   const parts =
     value
@@ -7630,34 +6495,20 @@ function formatDate(value) {
 
   const date =
     new Date(
-
       parts[0],
-
       parts[1] -
       1,
-
       parts[2]
-
     );
 
 
   return new Intl.DateTimeFormat(
-
     undefined,
-
     {
-
-      year:
-        "numeric",
-
-      month:
-        "long",
-
-      day:
-        "numeric"
-
+      year: "numeric",
+      month: "long",
+      day: "numeric"
     }
-
   ).format(
     date
   );
@@ -7670,33 +6521,30 @@ function formatDate(value) {
 // ESCAPE HTML
 // =========================================================
 
-function escapeHTML(value) {
+function escapeHTML(
+  value
+) {
 
   return String(
     value ||
     ""
   )
-
     .replaceAll(
       "&",
       "&amp;"
     )
-
     .replaceAll(
       "<",
       "&lt;"
     )
-
     .replaceAll(
       ">",
       "&gt;"
     )
-
     .replaceAll(
       '"',
       "&quot;"
     )
-
     .replaceAll(
       "'",
       "&#039;"
@@ -7707,44 +6555,49 @@ function escapeHTML(value) {
 
 
 // =========================================================
-// REVOKE PHOTO URLs
+// FILE NAME
 // =========================================================
 
-function revokeAllPhotoURLs() {
+function sanitizeFileName(
+  value
+) {
 
-  state.photos.forEach(
+  const clean =
+    String(
+      value ||
+      "memory-book"
+    )
+      .replace(
+        /[<>:"/\\|?*\x00-\x1F]/g,
+        ""
+      )
+      .trim()
+      .replace(
+        /\s+/g,
+        "-"
+      );
 
-    function(photo) {
 
-
-      if (
-        photo.url
-      ) {
-
-        URL.revokeObjectURL(
-          photo.url
-        );
-
-      }
-
-    }
-
-  );
+  return clean ||
+    "memory-book";
 
 }
 
 
 
 // =========================================================
-// BEFORE UNLOAD
+// CLEANUP
 // =========================================================
 
 window.addEventListener(
-
   "beforeunload",
+  function() {
 
-  revokeAllPhotoURLs
+    releaseAllRuntimeUrls();
 
+    releaseAllThumbnailUrls();
+
+  }
 );
 
 
@@ -7757,20 +6610,13 @@ async function initializeApp() {
 
   normalizeCover();
 
-
   syncControls();
 
+  renderEditorShell();
 
-  renderEverything();
-
+  renderCurrentPreviewPage();
 
   await loadProject();
-
-
-  syncControls();
-
-
-  renderEverything();
 
 }
 
