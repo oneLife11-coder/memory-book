@@ -2,135 +2,539 @@
 <html lang="en">
 
 <head>
-
   <meta charset="UTF-8">
 
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
   >
 
-  <title>Memory Book Print Recovery</title>
+  <meta
+    name="theme-color"
+    content="#f8f1e5"
+  >
+
+  <title>
+    Memory Book Creator
+  </title>
 
   <link
     rel="stylesheet"
     href="styles.css"
   >
-
 </head>
 
 
 <body>
 
+  <!-- =====================================================
+       TOP BAR
+  ====================================================== -->
 
   <header class="topbar no-print">
 
     <div>
 
       <p class="eyebrow">
-        MEMORY BOOK RECOVERY
+        MEMORY BOOK CREATOR
       </p>
 
       <h1>
-        iPhone Album Printer
+        Album Studio
       </h1>
 
     </div>
 
 
-    <span id="topStatus">
-      Loading...
-    </span>
+    <div class="top-actions">
+
+      <span id="topStatus">
+        Ready
+      </span>
+
+      <button
+        id="homeBtn"
+        class="ghost-button hidden"
+        type="button"
+      >
+        Home
+      </button>
+
+    </div>
 
   </header>
-
 
 
   <main>
 
 
-    <!-- ===============================================
-         LOADING
-    ================================================ -->
+    <!-- ===================================================
+         HOME
+    ==================================================== -->
 
     <section
-      id="loadingCard"
-      class="status-card no-print"
+      id="homeScreen"
+      class="screen no-print"
     >
 
-      <div class="spinner"></div>
+      <div class="hero-card">
 
-      <h2>
-        Recovering your album
-      </h2>
+        <p class="eyebrow">
+          YOUR PHOTO BOOK
+        </p>
 
-      <p>
-        Reading the album already saved in this Safari browser.
-      </p>
+        <h2>
+          Create, save, preview & print albums
+        </h2>
 
-      <strong>
-        Do not clear Safari website data.
-      </strong>
+        <p>
+          Add your pictures, arrange the pages, write captions,
+          preview the finished album and then generate the same
+          flattened print pages that worked with Safari and AirPrint.
+        </p>
+
+
+        <div class="home-actions">
+
+          <button
+            id="newAlbumBtn"
+            class="main-button"
+            type="button"
+          >
+            Create New Album
+          </button>
+
+
+          <button
+            id="continueAlbumBtn"
+            class="secondary-button hidden"
+            type="button"
+          >
+            Continue Saved Album
+          </button>
+
+
+          <button
+            id="printSavedAlbumBtn"
+            class="secondary-button hidden"
+            type="button"
+          >
+            Print Saved Album
+          </button>
+
+        </div>
+
+
+        <div
+          id="savedAlbumInfo"
+          class="saved-info hidden"
+        ></div>
+
+      </div>
 
     </section>
 
 
 
-    <!-- ===============================================
-         READY
-    ================================================ -->
+    <!-- ===================================================
+         BUILDER
+    ==================================================== -->
 
     <section
-      id="readyCard"
-      class="status-card no-print hidden"
+      id="builderScreen"
+      class="screen no-print hidden"
     >
 
-      <div class="success-icon">
-        ✓
+      <div class="builder-grid">
+
+
+        <!-- LEFT SETTINGS -->
+
+        <aside class="panel settings-panel">
+
+          <p class="eyebrow">
+            ALBUM SETTINGS
+          </p>
+
+          <h2>
+            Book details
+          </h2>
+
+
+          <label class="field">
+
+            <span>
+              Album title
+            </span>
+
+            <input
+              id="bookTitleInput"
+              type="text"
+              maxlength="80"
+              placeholder="Our Memories"
+            >
+
+          </label>
+
+
+          <label class="field">
+
+            <span>
+              Theme
+            </span>
+
+            <select id="themeSelect">
+
+              <option value="classic">
+                Classic
+              </option>
+
+              <option value="modern">
+                Modern
+              </option>
+
+              <option value="romantic">
+                Romantic
+              </option>
+
+              <option value="dark">
+                Dark
+              </option>
+
+            </select>
+
+          </label>
+
+
+          <label class="check-row">
+
+            <input
+              id="pageNumbersInput"
+              type="checkbox"
+              checked
+            >
+
+            <span>
+              Show page numbers
+            </span>
+
+          </label>
+
+
+          <div class="divider"></div>
+
+
+          <!-- COVER -->
+
+          <p class="eyebrow">
+            COVER
+          </p>
+
+
+          <label class="check-row">
+
+            <input
+              id="coverEnabledInput"
+              type="checkbox"
+              checked
+            >
+
+            <span>
+              Include cover page
+            </span>
+
+          </label>
+
+
+          <label class="field">
+
+            <span>
+              Cover style
+            </span>
+
+            <select id="coverStyleSelect">
+
+              <option value="classic">
+                Classic
+              </option>
+
+              <option value="minimal">
+                Minimal
+              </option>
+
+              <option value="full">
+                Full photo
+              </option>
+
+            </select>
+
+          </label>
+
+
+          <label class="field">
+
+            <span>
+              Cover title
+            </span>
+
+            <input
+              id="coverTitleInput"
+              type="text"
+              maxlength="90"
+              placeholder="Our Memories"
+            >
+
+          </label>
+
+
+          <label class="field">
+
+            <span>
+              Cover subtitle
+            </span>
+
+            <input
+              id="coverSubtitleInput"
+              type="text"
+              maxlength="100"
+              placeholder="A little book of us"
+            >
+
+          </label>
+
+
+          <label class="field">
+
+            <span>
+              Date range
+            </span>
+
+            <input
+              id="coverDateInput"
+              type="text"
+              maxlength="80"
+              placeholder="2025 – 2026"
+            >
+
+          </label>
+
+
+          <label class="field">
+
+            <span>
+              Cover photo
+            </span>
+
+            <select
+              id="coverPhotoSelect"
+            ></select>
+
+          </label>
+
+
+          <div class="divider"></div>
+
+
+          <button
+            id="saveAlbumBtn"
+            class="secondary-button full-width"
+            type="button"
+          >
+            Save Album
+          </button>
+
+
+          <button
+            id="previewAlbumBtn"
+            class="secondary-button full-width"
+            type="button"
+          >
+            Generate Album Preview
+          </button>
+
+
+          <button
+            id="preparePrintFromBuilderBtn"
+            class="main-button full-width"
+            type="button"
+          >
+            Prepare for Printing
+          </button>
+
+
+          <p class="tiny-note">
+            Your changes also auto-save while you work.
+          </p>
+
+        </aside>
+
+
+
+        <!-- PHOTOS -->
+
+        <section class="panel photo-panel">
+
+          <div class="section-heading">
+
+            <div>
+
+              <p class="eyebrow">
+                PHOTOS
+              </p>
+
+              <h2>
+                Build your album
+              </h2>
+
+            </div>
+
+
+            <label class="upload-button">
+
+              + Add Photos
+
+              <input
+                id="photoInput"
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+              >
+
+            </label>
+
+          </div>
+
+
+          <div class="builder-summary">
+
+            <span id="photoCountText">
+              0 photos
+            </span>
+
+            <span id="pageCountText">
+              0 pages
+            </span>
+
+            <span id="saveStateText">
+              Not saved yet
+            </span>
+
+          </div>
+
+
+          <div
+            id="emptyPhotos"
+            class="empty-state"
+          >
+
+            <div class="empty-icon">
+              ▧
+            </div>
+
+            <h3>
+              Add your first photos
+            </h3>
+
+            <p>
+              Select as many pictures as you want.
+              The album is saved in this browser.
+            </p>
+
+          </div>
+
+
+          <div
+            id="photoList"
+            class="photo-list"
+          ></div>
+
+        </section>
+
       </div>
 
-      <p class="eyebrow">
-        ALBUM FOUND
-      </p>
-
-      <h2 id="albumTitle">
-        Memory Book
-      </h2>
-
-      <p id="albumSummary">
-      </p>
+    </section>
 
 
-      <div class="info-box">
 
-        This version converts every finished album page into
-        one flattened JPEG before Safari opens the print screen.
+    <!-- ===================================================
+         PREVIEW
+    ==================================================== -->
+
+    <section
+      id="previewScreen"
+      class="screen no-print hidden"
+    >
+
+      <div class="preview-toolbar">
+
+        <div>
+
+          <p class="eyebrow">
+            ALBUM PREVIEW
+          </p>
+
+          <h2 id="previewTitle">
+            Memory Book
+          </h2>
+
+        </div>
+
+
+        <div class="toolbar-actions">
+
+          <button
+            id="backToBuilderBtn"
+            class="secondary-button"
+            type="button"
+          >
+            Back to Builder
+          </button>
+
+
+          <button
+            id="previewToPrintBtn"
+            class="main-button"
+            type="button"
+          >
+            Prepare for Printing
+          </button>
+
+        </div>
 
       </div>
 
 
-      <button
-        id="prepareBtn"
-        class="main-button"
-        type="button"
+      <div
+        id="previewProgress"
+        class="status-card compact hidden"
       >
-        Prepare Album for Printing
-      </button>
+
+        <div class="spinner"></div>
+
+        <h2>
+          Rendering preview
+        </h2>
+
+        <p id="previewProgressText">
+          Starting...
+        </p>
+
+      </div>
 
 
-      <p class="small-note">
-
-        Keep Safari open while the pages are being prepared.
-
-      </p>
+      <div
+        id="previewBook"
+        class="preview-book"
+      ></div>
 
     </section>
 
 
 
-    <!-- ===============================================
-         PROGRESS
-    ================================================ -->
+    <!-- ===================================================
+         PRINT PROGRESS
+    ==================================================== -->
 
     <section
       id="progressCard"
@@ -166,19 +570,16 @@
 
 
       <p class="small-note">
-
-        Each page is being flattened so Safari only needs
-        to print one simple image per A4 page.
-
+        Each finished page is being flattened into one JPEG.
       </p>
 
     </section>
 
 
 
-    <!-- ===============================================
+    <!-- ===================================================
          PRINT READY
-    ================================================ -->
+    ==================================================== -->
 
     <section
       id="printReadyCard"
@@ -197,8 +598,7 @@
         Album pages are ready
       </h2>
 
-      <p id="printReadySummary">
-      </p>
+      <p id="printReadySummary"></p>
 
 
       <button
@@ -210,22 +610,31 @@
       </button>
 
 
+      <button
+        id="returnToBuilderBtn"
+        class="secondary-button"
+        type="button"
+      >
+        Return to Builder
+      </button>
+
+
       <div class="print-settings">
 
         <strong>
-          On the next screen choose:
+          Print compatibility mode
         </strong>
 
         <span>
-          Paper Size: A4
+          One album page = one print sheet.
         </span>
 
         <span>
-          Orientation: Portrait
+          Album artwork stays in A4 proportion.
         </span>
 
         <span>
-          Scaling: 100%
+          If AirPrint only shows Letter, leave it on Letter.
         </span>
 
       </div>
@@ -234,9 +643,9 @@
 
 
 
-    <!-- ===============================================
+    <!-- ===================================================
          ERROR
-    ================================================ -->
+    ==================================================== -->
 
     <section
       id="errorCard"
@@ -247,28 +656,33 @@
         Something went wrong
       </h2>
 
-      <p id="errorText">
-      </p>
+      <p id="errorText"></p>
+
+      <button
+        id="errorBackBtn"
+        class="secondary-button"
+        type="button"
+      >
+        Back
+      </button>
 
     </section>
 
 
 
-    <!-- ===============================================
-         FLATTENED PRINT PAGES
-    ================================================ -->
+    <!-- ===================================================
+         FLATTENED PRINT BOOK
+    ==================================================== -->
 
     <section
       id="flatBook"
       class="flat-book"
     ></section>
 
-
   </main>
 
 
   <script src="app.js"></script>
-
 
 </body>
 

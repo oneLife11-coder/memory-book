@@ -16,7 +16,14 @@
 
   --ivory: #fcf8ee;
 
+  --paper: #fffaf1;
+
   --text: #2b2116;
+
+  --muted: #786b59;
+
+  --line:
+    rgba(181,138,67,.28);
 
 }
 
@@ -51,32 +58,76 @@ body {
 }
 
 
+button,
+input,
+select,
+textarea {
+
+  font:
+    inherit;
+
+}
+
+
+button {
+
+  cursor:
+    pointer;
+
+}
+
+
+.hidden {
+
+  display:
+    none !important;
+
+}
+
+
 
 /* =========================================================
-   HEADER
+   TOP BAR
 ========================================================= */
 
 .topbar {
 
-  min-height: 82px;
+  position:
+    sticky;
+
+  top:
+    0;
+
+  z-index:
+    50;
+
+  min-height:
+    82px;
 
   padding:
     14px 18px;
 
-  display: flex;
+  display:
+    flex;
 
-  justify-content: space-between;
+  justify-content:
+    space-between;
 
-  align-items: center;
+  align-items:
+    center;
 
-  gap: 20px;
+  gap:
+    20px;
 
   background:
     rgba(255,250,241,.97);
 
   border-bottom:
     1px solid
-    rgba(181,138,67,.28);
+    var(--line);
+
+  backdrop-filter:
+    blur(14px);
 
 }
 
@@ -91,41 +142,1024 @@ body {
     Georgia,
     serif;
 
-  font-size: 22px;
+  font-size:
+    22px;
+
+}
+
+
+.top-actions {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    10px;
 
 }
 
 
 #topStatus {
 
-  color: #786b59;
+  color:
+    var(--muted);
 
-  font-size: 10px;
+  font-size:
+    10px;
 
-  font-weight: 700;
+  font-weight:
+    700;
 
 }
 
 
 .eyebrow {
 
-  margin: 0;
+  margin:
+    0;
 
   color:
     var(--gold-dark);
 
-  font-size: 9px;
+  font-size:
+    9px;
 
-  font-weight: 700;
+  font-weight:
+    700;
 
-  letter-spacing: .18em;
+  letter-spacing:
+    .18em;
 
 }
 
 
 
 /* =========================================================
-   STATUS CARDS
+   MAIN
+========================================================= */
+
+.screen {
+
+  width:
+    min(
+      1320px,
+      calc(100% - 28px)
+    );
+
+  margin:
+    26px auto 60px;
+
+}
+
+
+.hero-card,
+.panel,
+.status-card {
+
+  background:
+    rgba(255,250,241,.97);
+
+  border:
+    1px solid
+    var(--line);
+
+  box-shadow:
+    0 18px 55px
+    rgba(66,44,20,.11);
+
+}
+
+
+
+/* =========================================================
+   HOME
+========================================================= */
+
+.hero-card {
+
+  width:
+    min(
+      760px,
+      100%
+    );
+
+  margin:
+    70px auto;
+
+  padding:
+    42px 30px;
+
+  border-radius:
+    22px;
+
+  text-align:
+    center;
+
+}
+
+
+.hero-card h2,
+.panel h2,
+.preview-toolbar h2,
+.status-card h2 {
+
+  margin:
+    8px 0 10px;
+
+  font-family:
+    "Playfair Display",
+    Georgia,
+    serif;
+
+}
+
+
+.hero-card h2 {
+
+  font-size:
+    clamp(
+      28px,
+      5vw,
+      46px
+    );
+
+}
+
+
+.hero-card p {
+
+  color:
+    var(--muted);
+
+  font-size:
+    12px;
+
+  line-height:
+    1.7;
+
+}
+
+
+.home-actions {
+
+  margin-top:
+    24px;
+
+  display:
+    flex;
+
+  flex-wrap:
+    wrap;
+
+  justify-content:
+    center;
+
+  gap:
+    10px;
+
+}
+
+
+.saved-info {
+
+  margin:
+    22px auto 0;
+
+  max-width:
+    520px;
+
+  padding:
+    12px 14px;
+
+  border-radius:
+    12px;
+
+  background:
+    #f5e8cf;
+
+  color:
+    #67543f;
+
+  font-size:
+    10px;
+
+  line-height:
+    1.55;
+
+}
+
+
+
+/* =========================================================
+   BUILDER
+========================================================= */
+
+.builder-grid {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    320px
+    minmax(0,1fr);
+
+  gap:
+    18px;
+
+  align-items:
+    start;
+
+}
+
+
+.panel {
+
+  padding:
+    20px;
+
+  border-radius:
+    18px;
+
+}
+
+
+.settings-panel {
+
+  position:
+    sticky;
+
+  top:
+    100px;
+
+}
+
+
+.section-heading,
+.preview-toolbar {
+
+  display:
+    flex;
+
+  justify-content:
+    space-between;
+
+  align-items:
+    center;
+
+  gap:
+    18px;
+
+}
+
+
+
+/* =========================================================
+   FIELDS
+========================================================= */
+
+.field {
+
+  display:
+    grid;
+
+  gap:
+    6px;
+
+  margin-top:
+    13px;
+
+}
+
+
+.field > span,
+.check-row span {
+
+  color:
+    #5c4d3c;
+
+  font-size:
+    10px;
+
+  font-weight:
+    700;
+
+}
+
+
+.field input,
+.field select,
+.field textarea {
+
+  width:
+    100%;
+
+  min-height:
+    42px;
+
+  padding:
+    10px 11px;
+
+  border:
+    1px solid
+    #d9c8a9;
+
+  border-radius:
+    9px;
+
+  background:
+    #fffdf8;
+
+  color:
+    #33271c;
+
+  font-size:
+    12px;
+
+}
+
+
+.field textarea {
+
+  min-height:
+    82px;
+
+  resize:
+    vertical;
+
+}
+
+
+.check-row {
+
+  margin-top:
+    14px;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    9px;
+
+}
+
+
+.check-row input {
+
+  width:
+    17px;
+
+  height:
+    17px;
+
+}
+
+
+.divider {
+
+  height:
+    1px;
+
+  margin:
+    20px 0;
+
+  background:
+    #eadfc8;
+
+}
+
+
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+.main-button,
+.secondary-button,
+.ghost-button,
+.upload-button,
+.icon-button {
+
+  border-radius:
+    10px;
+
+  font-weight:
+    700;
+
+}
+
+
+.main-button {
+
+  padding:
+    13px 18px;
+
+  border:
+    1px solid
+    #a47830;
+
+  background:
+    linear-gradient(
+      135deg,
+      #805b22,
+      #c99f50,
+      #845d23
+    );
+
+  color:
+    white;
+
+  font-size:
+    11px;
+
+}
+
+
+.secondary-button {
+
+  padding:
+    12px 16px;
+
+  border:
+    1px solid
+    #c9b17c;
+
+  background:
+    #fffaf1;
+
+  color:
+    #66481f;
+
+  font-size:
+    11px;
+
+}
+
+
+.ghost-button {
+
+  padding:
+    9px 12px;
+
+  border:
+    1px solid
+    #d9c8a9;
+
+  background:
+    white;
+
+  color:
+    #6f5938;
+
+  font-size:
+    10px;
+
+}
+
+
+.upload-button {
+
+  display:
+    inline-flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  min-height:
+    42px;
+
+  padding:
+    11px 15px;
+
+  border:
+    1px solid
+    #a47830;
+
+  background:
+    #f5e8cf;
+
+  color:
+    #6b4d1f;
+
+  font-size:
+    11px;
+
+  cursor:
+    pointer;
+
+}
+
+
+.full-width {
+
+  width:
+    100%;
+
+  margin-top:
+    9px;
+
+}
+
+
+.tiny-note,
+.small-note {
+
+  color:
+    #7e705e;
+
+  font-size:
+    9px;
+
+  line-height:
+    1.5;
+
+}
+
+
+
+/* =========================================================
+   BUILDER SUMMARY
+========================================================= */
+
+.builder-summary {
+
+  margin:
+    14px 0 18px;
+
+  display:
+    flex;
+
+  flex-wrap:
+    wrap;
+
+  gap:
+    8px;
+
+}
+
+
+.builder-summary span {
+
+  padding:
+    7px 9px;
+
+  border-radius:
+    999px;
+
+  background:
+    #f5e8cf;
+
+  color:
+    #6d573a;
+
+  font-size:
+    9px;
+
+  font-weight:
+    700;
+
+}
+
+
+
+/* =========================================================
+   EMPTY
+========================================================= */
+
+.empty-state {
+
+  margin:
+    38px 0;
+
+  padding:
+    44px 20px;
+
+  border:
+    1px dashed
+    #d5bd8c;
+
+  border-radius:
+    16px;
+
+  background:
+    #fffdf8;
+
+  text-align:
+    center;
+
+}
+
+
+.empty-icon {
+
+  font-size:
+    36px;
+
+  color:
+    var(--gold);
+
+}
+
+
+.empty-state h3 {
+
+  margin:
+    8px 0;
+
+  font-family:
+    "Playfair Display",
+    Georgia,
+    serif;
+
+}
+
+
+.empty-state p {
+
+  color:
+    var(--muted);
+
+  font-size:
+    10px;
+
+  line-height:
+    1.6;
+
+}
+
+
+
+/* =========================================================
+   PHOTO LIST
+========================================================= */
+
+.photo-list {
+
+  display:
+    grid;
+
+  gap:
+    12px;
+
+}
+
+
+.photo-card {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    150px
+    minmax(0,1fr);
+
+  gap:
+    14px;
+
+  padding:
+    12px;
+
+  border:
+    1px solid
+    #e1d0af;
+
+  border-radius:
+    14px;
+
+  background:
+    #fffdf8;
+
+}
+
+
+.photo-thumb {
+
+  position:
+    relative;
+
+  min-height:
+    190px;
+
+  overflow:
+    hidden;
+
+  border-radius:
+    10px;
+
+  background:
+    #ece4d7;
+
+}
+
+
+.photo-thumb img {
+
+  width:
+    100%;
+
+  height:
+    100%;
+
+  min-height:
+    190px;
+
+  object-fit:
+    cover;
+
+}
+
+
+.photo-order {
+
+  position:
+    absolute;
+
+  top:
+    7px;
+
+  left:
+    7px;
+
+  min-width:
+    28px;
+
+  padding:
+    5px 7px;
+
+  border-radius:
+    999px;
+
+  background:
+    rgba(255,250,241,.95);
+
+  color:
+    #6c4a1f;
+
+  font-size:
+    9px;
+
+  font-weight:
+    700;
+
+  text-align:
+    center;
+
+}
+
+
+.photo-fields {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0,1fr)
+    );
+
+  gap:
+    9px;
+
+}
+
+
+.photo-fields .wide {
+
+  grid-column:
+    1 / -1;
+
+}
+
+
+.photo-card .field {
+
+  margin-top:
+    0;
+
+}
+
+
+.photo-controls {
+
+  grid-column:
+    1 / -1;
+
+  display:
+    flex;
+
+  flex-wrap:
+    wrap;
+
+  gap:
+    7px;
+
+  margin-top:
+    4px;
+
+}
+
+
+.icon-button {
+
+  padding:
+    8px 10px;
+
+  border:
+    1px solid
+    #d6c096;
+
+  background:
+    #f8edd8;
+
+  color:
+    #6e5127;
+
+  font-size:
+    9px;
+
+}
+
+
+.icon-button.danger {
+
+  border-color:
+    #d9b2ab;
+
+  background:
+    #fff0ed;
+
+  color:
+    #8c4138;
+
+}
+
+
+.icon-button:disabled {
+
+  opacity:
+    .4;
+
+  cursor:
+    default;
+
+}
+
+
+
+/* =========================================================
+   RANGE
+========================================================= */
+
+.range-row {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    1fr auto;
+
+  gap:
+    8px;
+
+  align-items:
+    center;
+
+}
+
+
+.range-row output {
+
+  min-width:
+    45px;
+
+  color:
+    #6e5738;
+
+  font-size:
+    9px;
+
+  text-align:
+    right;
+
+}
+
+
+
+/* =========================================================
+   PREVIEW
+========================================================= */
+
+.preview-toolbar {
+
+  margin-bottom:
+    16px;
+
+  padding:
+    14px 4px;
+
+}
+
+
+.toolbar-actions {
+
+  display:
+    flex;
+
+  flex-wrap:
+    wrap;
+
+  gap:
+    8px;
+
+}
+
+
+.preview-book {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(
+      auto-fit,
+      minmax(270px,1fr)
+    );
+
+  gap:
+    18px;
+
+}
+
+
+.preview-page {
+
+  overflow:
+    hidden;
+
+  border:
+    1px solid
+    #d7c7a7;
+
+  border-radius:
+    12px;
+
+  background:
+    white;
+
+  box-shadow:
+    0 18px 45px
+    rgba(61,43,23,.12);
+
+}
+
+
+.preview-page img {
+
+  display:
+    block;
+
+  width:
+    100%;
+
+  height:
+    auto;
+
+}
+
+
+.preview-page-label {
+
+  padding:
+    8px 10px;
+
+  border-top:
+    1px solid
+    #eadfc8;
+
+  color:
+    #756957;
+
+  font-size:
+    9px;
+
+  font-weight:
+    700;
+
+}
+
+
+
+/* =========================================================
+   STATUS
 ========================================================= */
 
 .status-card {
@@ -142,37 +1176,22 @@ body {
   padding:
     32px 22px;
 
-  background:
-    #fffaf1;
-
-  border:
-    1px solid
-    rgba(181,138,67,.28);
-
   border-radius:
     18px;
 
   text-align:
     center;
 
-  box-shadow:
-    0 18px 55px
-    rgba(66,44,20,.12);
-
 }
 
 
-.status-card h2 {
+.status-card.compact {
 
   margin:
-    10px 0 8px;
+    24px auto;
 
-  font-family:
-    "Playfair Display",
-    Georgia,
-    serif;
-
-  font-size: 25px;
+  padding:
+    24px 18px;
 
 }
 
@@ -182,40 +1201,34 @@ body {
   color:
     #756957;
 
-  font-size: 11px;
+  font-size:
+    11px;
 
-  line-height: 1.6;
-
-}
-
-
-.hidden {
-
-  display:
-    none !important;
+  line-height:
+    1.6;
 
 }
 
-
-
-/* =========================================================
-   ICONS
-========================================================= */
 
 .success-icon {
 
-  width: 54px;
+  width:
+    54px;
 
-  height: 54px;
+  height:
+    54px;
 
   margin:
     0 auto 13px;
 
-  display: grid;
+  display:
+    grid;
 
-  place-items: center;
+  place-items:
+    center;
 
-  border-radius: 50%;
+  border-radius:
+    50%;
 
   background:
     #edf6ec;
@@ -223,18 +1236,22 @@ body {
   color:
     #41664a;
 
-  font-size: 26px;
+  font-size:
+    26px;
 
-  font-weight: 700;
+  font-weight:
+    700;
 
 }
 
 
 .spinner {
 
-  width: 42px;
+  width:
+    42px;
 
-  height: 42px;
+  height:
+    42px;
 
   margin:
     0 auto;
@@ -266,103 +1283,6 @@ body {
 
 }
 
-
-
-/* =========================================================
-   BUTTON
-========================================================= */
-
-.main-button {
-
-  margin-top:
-    14px;
-
-  padding:
-    14px 21px;
-
-  border:
-    1px solid
-    #a47830;
-
-  border-radius:
-    10px;
-
-  background:
-    linear-gradient(
-      135deg,
-      #805b22,
-      #c99f50,
-      #845d23
-    );
-
-  color:
-    white;
-
-  font:
-    inherit;
-
-  font-size:
-    12px;
-
-  font-weight:
-    700;
-
-}
-
-
-
-/* =========================================================
-   INFO
-========================================================= */
-
-.info-box {
-
-  margin:
-    18px 0;
-
-  padding:
-    13px;
-
-  border-left:
-    3px solid
-    var(--gold);
-
-  border-radius:
-    0 8px 8px 0;
-
-  background:
-    #f5e8cf;
-
-  color:
-    #6a5943;
-
-  font-size:
-    10px;
-
-  line-height:
-    1.55;
-
-  text-align:
-    left;
-
-}
-
-
-.small-note {
-
-  margin-top:
-    17px !important;
-
-  font-size:
-    9px !important;
-
-}
-
-
-
-/* =========================================================
-   PROGRESS
-========================================================= */
 
 .progress-track {
 
@@ -419,11 +1339,6 @@ body {
 }
 
 
-
-/* =========================================================
-   PRINT SETTINGS
-========================================================= */
-
 .print-settings {
 
   margin-top:
@@ -454,24 +1369,11 @@ body {
   font-size:
     10px;
 
-}
-
-
-.print-settings strong {
-
-  margin-bottom:
-    4px;
-
-  color:
-    #48331c;
+  text-align:
+    left;
 
 }
 
-
-
-/* =========================================================
-   ERROR
-========================================================= */
 
 .error-card {
 
@@ -491,15 +1393,7 @@ body {
 
 
 /* =========================================================
-   FLATTENED BOOK
-
-   IMPORTANT:
-   The generated image itself still has the A4 album ratio.
-
-   On screen we hide it.
-
-   During printing we place each A4 image inside exactly
-   ONE Letter-sized print page so Safari cannot split it.
+   PRINT BOOK
 ========================================================= */
 
 .flat-book {
@@ -529,18 +1423,150 @@ body {
 
 
 /* =========================================================
+   MOBILE
+========================================================= */
+
+@media (
+  max-width:
+  880px
+) {
+
+  .builder-grid {
+
+    grid-template-columns:
+      1fr;
+
+  }
+
+
+  .settings-panel {
+
+    position:
+      static;
+
+  }
+
+}
+
+
+@media (
+  max-width:
+  640px
+) {
+
+  .screen {
+
+    width:
+      calc(100% - 16px);
+
+    margin-top:
+      14px;
+
+  }
+
+
+  .topbar {
+
+    padding:
+      11px 12px;
+
+  }
+
+
+  #topStatus {
+
+    display:
+      none;
+
+  }
+
+
+  .hero-card {
+
+    margin:
+      28px auto;
+
+    padding:
+      30px 18px;
+
+  }
+
+
+  .photo-card {
+
+    grid-template-columns:
+      1fr;
+
+  }
+
+
+  .photo-thumb {
+
+    min-height:
+      260px;
+
+  }
+
+
+  .photo-thumb img {
+
+    min-height:
+      260px;
+
+  }
+
+
+  .photo-fields {
+
+    grid-template-columns:
+      1fr;
+
+  }
+
+
+  .photo-fields .wide {
+
+    grid-column:
+      auto;
+
+  }
+
+
+  .section-heading,
+  .preview-toolbar {
+
+    flex-direction:
+      column;
+
+    align-items:
+      flex-start;
+
+  }
+
+
+  input,
+  select,
+  textarea {
+
+    font-size:
+      16px !important;
+
+  }
+
+}
+
+
+
+/* =========================================================
    PRINT
 
-   Safari/AirPrint currently reports the Canon as Letter only.
+   KEEP THIS COMPATIBILITY FIX.
 
-   Therefore our PRINT CONTAINER is intentionally Letter:
-        8.5 × 11 inches
+   Album JPEG = A4 proportion.
 
-   The actual album JPEG remains A4 proportion and is
-   contained inside the sheet without being cropped.
+   Safari/AirPrint sheet container = Letter.
 
-   This prevents:
-       1 album page = 2 Safari pages
+   One JPEG is contained inside exactly one print sheet.
 ========================================================= */
 
 @page {
@@ -565,7 +1591,6 @@ body {
   }
 
 
-
   html {
 
     margin:
@@ -581,7 +1606,6 @@ body {
       white !important;
 
   }
-
 
 
   body {
@@ -607,7 +1631,6 @@ body {
   }
 
 
-
   .no-print {
 
     display:
@@ -616,28 +1639,7 @@ body {
   }
 
 
-
-  main {
-
-    display:
-      block !important;
-
-    width:
-      8.5in !important;
-
-    margin:
-      0 !important;
-
-    padding:
-      0 !important;
-
-    overflow:
-      visible !important;
-
-  }
-
-
-
+  main,
   .flat-book {
 
     display:
@@ -657,11 +1659,6 @@ body {
 
   }
 
-
-
-  /*
-     EVERY ONE OF THESE ELEMENTS = EXACTLY ONE AIRPRINT PAGE
-  */
 
   .flat-page {
 
@@ -695,33 +1692,14 @@ body {
     border:
       0 !important;
 
-
-    /*
-       Album image itself is A4 proportion.
-
-       CONTAIN means:
-       - no crop
-       - no stretching
-       - no second overflow page
-    */
-
     object-fit:
       contain !important;
 
     object-position:
       center center !important;
 
-
     background:
       white !important;
-
-
-    break-before:
-      auto !important;
-
-    page-break-before:
-      auto !important;
-
 
     break-after:
       page !important;
@@ -729,13 +1707,11 @@ body {
     page-break-after:
       always !important;
 
-
     break-inside:
       avoid !important;
 
     page-break-inside:
       avoid !important;
-
 
     -webkit-print-color-adjust:
       exact !important;
@@ -744,7 +1720,6 @@ body {
       exact !important;
 
   }
-
 
 
   .flat-page:last-child {

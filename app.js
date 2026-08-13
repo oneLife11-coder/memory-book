@@ -1,15 +1,7 @@
 // =========================================================
 // MEMORY BOOK CREATOR
-// IPHONE FLATTENED PAGE PRINT RECOVERY
-//
-// Reads the existing album from IndexedDB.
-// Does NOT erase or replace the album.
-//
-// Every finished page is rendered onto one canvas,
-// converted to ONE JPEG, and then Safari prints those
-// simple JPEG pages.
+// BUILDER + INDEXEDDB + PREVIEW + FLATTENED PRINT
 // =========================================================
-
 
 
 // =========================================================
@@ -29,16 +21,8 @@ const PROJECT_KEY =
   "current-project";
 
 
-
 // =========================================================
-// CANVAS SIZE
-//
-// A4 ratio:
-// 210 / 297
-//
-// 1240 × 1754 is approximately 150 DPI A4.
-// This is intentionally below huge iPhone-photo resolution
-// to reduce Safari memory pressure.
+// A4 RENDER SIZE
 // =========================================================
 
 const PAGE_WIDTH =
@@ -48,9 +32,8 @@ const PAGE_HEIGHT =
   1754;
 
 
-
 // =========================================================
-// COLORS
+// THEMES
 // =========================================================
 
 const THEMES = {
@@ -149,43 +132,89 @@ const THEMES = {
 };
 
 
-
 // =========================================================
-// LAYOUT DEFINITIONS
+// PAGE LAYOUTS
 // =========================================================
 
 const LAYOUTS = {
 
   single: {
-    count: 1
+
+    count:
+      1,
+
+    label:
+      "Single photo"
+
   },
+
 
   full: {
-    count: 1
+
+    count:
+      1,
+
+    label:
+      "Full-page photo"
+
   },
+
 
   "two-horizontal": {
-    count: 2
+
+    count:
+      2,
+
+    label:
+      "2 photos side-by-side"
+
   },
+
 
   "two-vertical": {
-    count: 2
+
+    count:
+      2,
+
+    label:
+      "2 photos stacked"
+
   },
+
 
   "three-featured": {
-    count: 3
+
+    count:
+      3,
+
+    label:
+      "3 photos featured"
+
   },
+
 
   "four-grid": {
-    count: 4
+
+    count:
+      4,
+
+    label:
+      "4-photo grid"
+
   },
 
+
   scrapbook: {
-    count: 3
+
+    count:
+      3,
+
+    label:
+      "Scrapbook"
+
   }
 
 };
-
 
 
 // =========================================================
@@ -195,115 +224,198 @@ const LAYOUTS = {
 let project =
   null;
 
+let autosaveTimer =
+  null;
 
-let flatPageUrls =
-  [];
-
+let objectUrls =
+  new Map();
 
 
 // =========================================================
 // ELEMENTS
 // =========================================================
 
+const $ =
+  function(id) {
+
+    return document.getElementById(
+      id
+    );
+
+  };
+
+
 const topStatus =
-  document.getElementById(
-    "topStatus"
-  );
+  $("topStatus");
+
+const homeScreen =
+  $("homeScreen");
+
+const builderScreen =
+  $("builderScreen");
+
+const previewScreen =
+  $("previewScreen");
+
+const homeBtn =
+  $("homeBtn");
+
+const newAlbumBtn =
+  $("newAlbumBtn");
+
+const continueAlbumBtn =
+  $("continueAlbumBtn");
+
+const printSavedAlbumBtn =
+  $("printSavedAlbumBtn");
+
+const savedAlbumInfo =
+  $("savedAlbumInfo");
 
 
-const loadingCard =
-  document.getElementById(
-    "loadingCard"
-  );
+const bookTitleInput =
+  $("bookTitleInput");
+
+const themeSelect =
+  $("themeSelect");
+
+const pageNumbersInput =
+  $("pageNumbersInput");
+
+const coverEnabledInput =
+  $("coverEnabledInput");
+
+const coverStyleSelect =
+  $("coverStyleSelect");
+
+const coverTitleInput =
+  $("coverTitleInput");
+
+const coverSubtitleInput =
+  $("coverSubtitleInput");
+
+const coverDateInput =
+  $("coverDateInput");
+
+const coverPhotoSelect =
+  $("coverPhotoSelect");
 
 
-const readyCard =
-  document.getElementById(
-    "readyCard"
-  );
+const photoInput =
+  $("photoInput");
+
+const photoList =
+  $("photoList");
+
+const emptyPhotos =
+  $("emptyPhotos");
+
+const photoCountText =
+  $("photoCountText");
+
+const pageCountText =
+  $("pageCountText");
+
+const saveStateText =
+  $("saveStateText");
 
 
-const albumTitle =
-  document.getElementById(
-    "albumTitle"
-  );
+const saveAlbumBtn =
+  $("saveAlbumBtn");
+
+const previewAlbumBtn =
+  $("previewAlbumBtn");
+
+const preparePrintFromBuilderBtn =
+  $("preparePrintFromBuilderBtn");
 
 
-const albumSummary =
-  document.getElementById(
-    "albumSummary"
-  );
+const previewTitle =
+  $("previewTitle");
 
+const previewProgress =
+  $("previewProgress");
 
-const prepareBtn =
-  document.getElementById(
-    "prepareBtn"
-  );
+const previewProgressText =
+  $("previewProgressText");
+
+const previewBook =
+  $("previewBook");
+
+const backToBuilderBtn =
+  $("backToBuilderBtn");
+
+const previewToPrintBtn =
+  $("previewToPrintBtn");
 
 
 const progressCard =
-  document.getElementById(
-    "progressCard"
-  );
-
+  $("progressCard");
 
 const progressText =
-  document.getElementById(
-    "progressText"
-  );
-
+  $("progressText");
 
 const progressBar =
-  document.getElementById(
-    "progressBar"
-  );
-
+  $("progressBar");
 
 const progressPercent =
-  document.getElementById(
-    "progressPercent"
-  );
-
+  $("progressPercent");
 
 const printReadyCard =
-  document.getElementById(
-    "printReadyCard"
-  );
-
+  $("printReadyCard");
 
 const printReadySummary =
-  document.getElementById(
-    "printReadySummary"
-  );
-
+  $("printReadySummary");
 
 const openPrintBtn =
-  document.getElementById(
-    "openPrintBtn"
-  );
+  $("openPrintBtn");
 
+const returnToBuilderBtn =
+  $("returnToBuilderBtn");
 
 const errorCard =
-  document.getElementById(
-    "errorCard"
-  );
-
+  $("errorCard");
 
 const errorText =
-  document.getElementById(
-    "errorText"
-  );
+  $("errorText");
 
+const errorBackBtn =
+  $("errorBackBtn");
 
 const flatBook =
-  document.getElementById(
-    "flatBook"
-  );
-
+  $("flatBook");
 
 
 // =========================================================
-// DATABASE
+// ID
+// =========================================================
+
+function newId() {
+
+  if (
+    window.crypto &&
+    crypto.randomUUID
+  ) {
+
+    return crypto.randomUUID();
+
+  }
+
+
+  return (
+    "photo-" +
+    Date.now() +
+    "-" +
+    Math.random()
+      .toString(16)
+      .slice(2)
+  );
+
+}
+
+
+// =========================================================
+// INDEXEDDB
 // =========================================================
 
 function openDatabase() {
@@ -315,11 +427,8 @@ function openDatabase() {
 
       const request =
         indexedDB.open(
-
           DATABASE_NAME,
-
           DATABASE_VERSION
-
         );
 
 
@@ -345,7 +454,6 @@ function openDatabase() {
 
       request.onupgradeneeded =
         function(event) {
-
 
           const database =
             event.target.result;
@@ -375,30 +483,18 @@ function openDatabase() {
 
 
 
-// =========================================================
-// LOAD EXISTING PROJECT
-// =========================================================
+async function loadSavedProject() {
 
-async function loadExistingAlbum() {
+  const database =
+    await openDatabase();
+
 
   try {
 
-
-    topStatus.textContent =
-      "Recovering album...";
-
-
-    const database =
-      await openDatabase();
-
-
     const transaction =
       database.transaction(
-
         STORE_NAME,
-
         "readonly"
-
       );
 
 
@@ -412,131 +508,467 @@ async function loadExistingAlbum() {
         );
 
 
-    project =
-      await new Promise(
+    return await new Promise(
 
-        function(resolve, reject) {
-
-
-          request.onsuccess =
-            function() {
-
-              resolve(
-                request.result
-              );
-
-            };
+      function(resolve, reject) {
 
 
-          request.onerror =
-            function() {
+        request.onsuccess =
+          function() {
 
-              reject(
-                request.error
-              );
+            resolve(
+              request.result ||
+              null
+            );
 
-            };
-
-        }
-
-      );
+          };
 
 
-    database.close();
+        request.onerror =
+          function() {
 
+            reject(
+              request.error
+            );
 
+          };
 
-    if (!project) {
+      }
 
-      throw new Error(
-        "No saved album was found in this Safari browser."
-      );
-
-    }
-
-
-
-    if (
-      !Array.isArray(
-        project.photos
-      ) ||
-      project.photos.length ===
-      0
-    ) {
-
-      throw new Error(
-        "The saved album contains no photos."
-      );
-
-    }
-
-
-
-    loadingCard.classList.add(
-      "hidden"
     );
-
-
-    readyCard.classList.remove(
-      "hidden"
-    );
-
-
-    albumTitle.textContent =
-      project.cover?.title ||
-      project.bookTitle ||
-      "Memory Book";
-
-
-    const totalPages =
-      getTotalPageCount();
-
-
-    albumSummary.textContent =
-
-      project.photos.length +
-
-      " photos • " +
-
-      totalPages +
-
-      " finished A4 pages";
-
-
-    topStatus.textContent =
-      "Album recovered";
 
   }
 
-  catch (error) {
 
+  finally {
 
-    console.error(
-      error
-    );
-
-
-    loadingCard.classList.add(
-      "hidden"
-    );
-
-
-    errorCard.classList.remove(
-      "hidden"
-    );
-
-
-    errorText.textContent =
-      error.message;
-
-
-    topStatus.textContent =
-      "Recovery failed";
+    database.close();
 
   }
 
 }
 
+
+
+async function saveProject() {
+
+  if (!project) {
+
+    return;
+
+  }
+
+
+  project.updatedAt =
+    new Date()
+      .toISOString();
+
+
+  const database =
+    await openDatabase();
+
+
+  try {
+
+    const transaction =
+      database.transaction(
+        STORE_NAME,
+        "readwrite"
+      );
+
+
+    transaction
+      .objectStore(
+        STORE_NAME
+      )
+      .put(
+        project,
+        PROJECT_KEY
+      );
+
+
+    await new Promise(
+
+      function(resolve, reject) {
+
+
+        transaction.oncomplete =
+          resolve;
+
+
+        transaction.onerror =
+          function() {
+
+            reject(
+              transaction.error
+            );
+
+          };
+
+
+        transaction.onabort =
+          function() {
+
+            reject(
+              transaction.error
+            );
+
+          };
+
+      }
+
+    );
+
+
+    saveStateText.textContent =
+      "Saved";
+
+
+    topStatus.textContent =
+      "Album saved";
+
+  }
+
+
+  finally {
+
+    database.close();
+
+  }
+
+}
+
+
+
+function scheduleAutosave() {
+
+  if (!project) {
+
+    return;
+
+  }
+
+
+  saveStateText.textContent =
+    "Saving...";
+
+
+  topStatus.textContent =
+    "Saving...";
+
+
+  clearTimeout(
+    autosaveTimer
+  );
+
+
+  autosaveTimer =
+    setTimeout(
+
+      function() {
+
+        saveProject()
+          .catch(
+            showError
+          );
+
+      },
+
+      400
+
+    );
+
+}
+
+
+// =========================================================
+// PROJECT
+// =========================================================
+
+function createBlankProject() {
+
+  return {
+
+    version:
+      2,
+
+    bookTitle:
+      "Memory Book",
+
+    theme:
+      "classic",
+
+    showPageNumbers:
+      true,
+
+    cover: {
+
+      enabled:
+        true,
+
+      style:
+        "classic",
+
+      title:
+        "Memory Book",
+
+      subtitle:
+        "",
+
+      dateRange:
+        "",
+
+      photoId:
+        null,
+
+      fit:
+        "cover",
+
+      zoom:
+        1,
+
+      positionX:
+        50,
+
+      positionY:
+        50,
+
+      rotation:
+        0
+
+    },
+
+    photos:
+      [],
+
+    createdAt:
+      new Date()
+        .toISOString(),
+
+    updatedAt:
+      new Date()
+        .toISOString()
+
+  };
+
+}
+
+
+
+function normalizeProject(
+  value
+) {
+
+  const clean =
+    value &&
+    typeof value ===
+    "object"
+
+      ? value
+
+      : createBlankProject();
+
+
+  clean.bookTitle =
+    clean.bookTitle ||
+    "Memory Book";
+
+
+  clean.theme =
+    THEMES[
+      clean.theme
+    ]
+
+      ? clean.theme
+
+      : "classic";
+
+
+  clean.showPageNumbers =
+    clean.showPageNumbers !==
+    false;
+
+
+  clean.cover = {
+
+    enabled:
+      clean.cover?.enabled !==
+      false,
+
+    style:
+      [
+        "classic",
+        "minimal",
+        "full"
+      ].includes(
+        clean.cover?.style
+      )
+
+        ? clean.cover.style
+
+        : "classic",
+
+    title:
+      clean.cover?.title ||
+      clean.bookTitle ||
+      "Memory Book",
+
+    subtitle:
+      clean.cover?.subtitle ||
+      "",
+
+    dateRange:
+      clean.cover?.dateRange ||
+      "",
+
+    photoId:
+      clean.cover?.photoId ||
+      null,
+
+    fit:
+      clean.cover?.fit ===
+      "contain"
+
+        ? "contain"
+
+        : "cover",
+
+    zoom:
+      Number(
+        clean.cover?.zoom
+      ) ||
+      1,
+
+    positionX:
+      clean.cover?.positionX ??
+      50,
+
+    positionY:
+      clean.cover?.positionY ??
+      50,
+
+    rotation:
+      Number(
+        clean.cover?.rotation
+      ) ||
+      0
+
+  };
+
+
+  clean.photos =
+    Array.isArray(
+      clean.photos
+    )
+
+      ? clean.photos.filter(
+
+          function(photo) {
+
+            return (
+              photo &&
+              photo.blob instanceof
+              Blob
+            );
+
+          }
+
+        )
+
+      : [];
+
+
+  clean.photos.forEach(
+
+    function(photo) {
+
+
+      photo.id =
+        photo.id ||
+        newId();
+
+
+      photo.name =
+        photo.name ||
+        "Photo";
+
+
+      photo.pageLayout =
+        LAYOUTS[
+          photo.pageLayout
+        ]
+
+          ? photo.pageLayout
+
+          : "single";
+
+
+      photo.fit =
+        photo.fit ===
+        "contain"
+
+          ? "contain"
+
+          : "cover";
+
+
+      photo.zoom =
+        Number(
+          photo.zoom
+        ) ||
+        1;
+
+
+      photo.positionX =
+        photo.positionX ??
+        50;
+
+
+      photo.positionY =
+        photo.positionY ??
+        50;
+
+
+      photo.rotation =
+        Number(
+          photo.rotation
+        ) ||
+        0;
+
+
+      photo.description =
+        photo.description ||
+        "";
+
+
+      photo.date =
+        photo.date ||
+        "";
+
+
+      photo.location =
+        photo.location ||
+        "";
+
+    }
+
+  );
+
+
+  if (
+    !clean.cover.photoId &&
+    clean.photos[0]
+  ) {
+
+    clean.cover.photoId =
+      clean.photos[0].id;
+
+  }
+
+
+  return clean;
+
+}
 
 
 // =========================================================
@@ -557,12 +989,10 @@ function buildPageGroups() {
     1;
 
 
-
   while (
     index <
     project.photos.length
   ) {
-
 
     const leader =
       project.photos[
@@ -580,46 +1010,38 @@ function buildPageGroups() {
         : "single";
 
 
-    const requestedCount =
+    const requested =
       LAYOUTS[
         layout
       ].count;
 
 
-    const actualCount =
+    const actual =
       Math.min(
-
-        requestedCount,
-
+        requested,
         project.photos.length -
         index
-
       );
 
 
     groups.push({
 
-      pageNumber:
-        pageNumber,
+      pageNumber,
 
-      layout:
-        layout,
+      layout,
 
       photos:
         project.photos.slice(
-
           index,
-
           index +
-          actualCount
-
+          actual
         )
 
     });
 
 
     index +=
-      actualCount;
+      actual;
 
 
     pageNumber +=
@@ -634,33 +1056,2138 @@ function buildPageGroups() {
 
 
 
-// =========================================================
-// TOTAL PAGE COUNT
-// =========================================================
-
 function getTotalPageCount() {
 
   return (
-
-    buildPageGroups().length +
+    buildPageGroups()
+      .length +
 
     (
       project.cover?.enabled
         ? 1
         : 0
     )
+  );
 
+}
+
+
+// =========================================================
+// NAVIGATION
+// =========================================================
+
+function showOnly(
+  screen
+) {
+
+  [
+    homeScreen,
+    builderScreen,
+    previewScreen,
+    progressCard,
+    printReadyCard,
+    errorCard
+  ].forEach(
+
+    function(item) {
+
+      item.classList.add(
+        "hidden"
+      );
+
+    }
+
+  );
+
+
+  screen.classList.remove(
+    "hidden"
+  );
+
+
+  homeBtn.classList.toggle(
+    "hidden",
+    screen ===
+    homeScreen
   );
 
 }
 
 
 
+async function refreshHome() {
+
+  const saved =
+    await loadSavedProject();
+
+
+  if (
+    saved &&
+    Array.isArray(
+      saved.photos
+    ) &&
+    saved.photos.length
+  ) {
+
+    const normalized =
+      normalizeProject(
+        saved
+      );
+
+
+    continueAlbumBtn
+      .classList
+      .remove(
+        "hidden"
+      );
+
+
+    printSavedAlbumBtn
+      .classList
+      .remove(
+        "hidden"
+      );
+
+
+    savedAlbumInfo
+      .classList
+      .remove(
+        "hidden"
+      );
+
+
+    savedAlbumInfo.textContent =
+      normalized.bookTitle +
+      " • " +
+      normalized.photos.length +
+      " photos • saved " +
+      formatSavedDate(
+        normalized.updatedAt
+      );
+
+  }
+
+
+  else {
+
+    continueAlbumBtn
+      .classList
+      .add(
+        "hidden"
+      );
+
+
+    printSavedAlbumBtn
+      .classList
+      .add(
+        "hidden"
+      );
+
+
+    savedAlbumInfo
+      .classList
+      .add(
+        "hidden"
+      );
+
+  }
+
+}
+
+
+
+newAlbumBtn.addEventListener(
+
+  "click",
+
+  async function() {
+
+
+    const saved =
+      await loadSavedProject();
+
+
+    if (
+      saved?.photos?.length
+    ) {
+
+      const okay =
+        confirm(
+          "Create a new album? Your current album will remain saved until the new one is saved."
+        );
+
+
+      if (!okay) {
+
+        return;
+
+      }
+
+    }
+
+
+    releaseAllObjectUrls();
+
+
+    project =
+      createBlankProject();
+
+
+    syncProjectToForm();
+
+
+    renderBuilder();
+
+
+    showOnly(
+      builderScreen
+    );
+
+  }
+
+);
+
+
+
+continueAlbumBtn.addEventListener(
+
+  "click",
+
+  async function() {
+
+    try {
+
+      const saved =
+        await loadSavedProject();
+
+
+      if (!saved) {
+
+        throw new Error(
+          "No saved album was found."
+        );
+
+      }
+
+
+      releaseAllObjectUrls();
+
+
+      project =
+        normalizeProject(
+          saved
+        );
+
+
+      syncProjectToForm();
+
+
+      renderBuilder();
+
+
+      showOnly(
+        builderScreen
+      );
+
+    }
+
+
+    catch(error) {
+
+      showError(
+        error
+      );
+
+    }
+
+  }
+
+);
+
+
+
+printSavedAlbumBtn.addEventListener(
+
+  "click",
+
+  async function() {
+
+    try {
+
+      const saved =
+        await loadSavedProject();
+
+
+      if (!saved) {
+
+        throw new Error(
+          "No saved album was found."
+        );
+
+      }
+
+
+      project =
+        normalizeProject(
+          saved
+        );
+
+
+      await prepareFlattenedAlbum();
+
+    }
+
+
+    catch(error) {
+
+      showError(
+        error
+      );
+
+    }
+
+  }
+
+);
+
+
+
+homeBtn.addEventListener(
+
+  "click",
+
+  async function() {
+
+
+    await refreshHome();
+
+
+    showOnly(
+      homeScreen
+    );
+
+  }
+
+);
+
+
 // =========================================================
-// PREPARE
+// MAIN SETTINGS
 // =========================================================
 
-prepareBtn.addEventListener(
+function syncProjectToForm() {
+
+  if (!project) {
+
+    return;
+
+  }
+
+
+  bookTitleInput.value =
+    project.bookTitle;
+
+
+  themeSelect.value =
+    project.theme;
+
+
+  pageNumbersInput.checked =
+    project.showPageNumbers !==
+    false;
+
+
+  coverEnabledInput.checked =
+    project.cover.enabled !==
+    false;
+
+
+  coverStyleSelect.value =
+    project.cover.style;
+
+
+  coverTitleInput.value =
+    project.cover.title ||
+    project.bookTitle;
+
+
+  coverSubtitleInput.value =
+    project.cover.subtitle ||
+    "";
+
+
+  coverDateInput.value =
+    project.cover.dateRange ||
+    "";
+
+
+  updateCoverPhotoOptions();
+
+}
+
+
+
+function pullFormIntoProject() {
+
+  if (!project) {
+
+    return;
+
+  }
+
+
+  project.bookTitle =
+    bookTitleInput.value
+      .trim() ||
+    "Memory Book";
+
+
+  project.theme =
+    THEMES[
+      themeSelect.value
+    ]
+
+      ? themeSelect.value
+
+      : "classic";
+
+
+  project.showPageNumbers =
+    pageNumbersInput.checked;
+
+
+  project.cover.enabled =
+    coverEnabledInput.checked;
+
+
+  project.cover.style =
+    coverStyleSelect.value;
+
+
+  project.cover.title =
+    coverTitleInput.value
+      .trim() ||
+    project.bookTitle;
+
+
+  project.cover.subtitle =
+    coverSubtitleInput.value
+      .trim();
+
+
+  project.cover.dateRange =
+    coverDateInput.value
+      .trim();
+
+
+  project.cover.photoId =
+    coverPhotoSelect.value ||
+    project.photos[0]?.id ||
+    null;
+
+}
+
+
+
+[
+  bookTitleInput,
+  themeSelect,
+  pageNumbersInput,
+  coverEnabledInput,
+  coverStyleSelect,
+  coverTitleInput,
+  coverSubtitleInput,
+  coverDateInput,
+  coverPhotoSelect
+].forEach(
+
+  function(input) {
+
+
+    input.addEventListener(
+
+      "change",
+
+      function() {
+
+        pullFormIntoProject();
+
+        renderBuilderSummary();
+
+        scheduleAutosave();
+
+      }
+
+    );
+
+
+    input.addEventListener(
+
+      "input",
+
+      function() {
+
+        pullFormIntoProject();
+
+        renderBuilderSummary();
+
+        scheduleAutosave();
+
+      }
+
+    );
+
+  }
+
+);
+
+
+
+saveAlbumBtn.addEventListener(
+
+  "click",
+
+  async function() {
+
+
+    pullFormIntoProject();
+
+
+    await saveProject();
+
+  }
+
+);
+
+
+// =========================================================
+// COVER PHOTO OPTIONS
+// =========================================================
+
+function updateCoverPhotoOptions() {
+
+  if (!project) {
+
+    return;
+
+  }
+
+
+  const current =
+    project.cover.photoId ||
+    "";
+
+
+  coverPhotoSelect.innerHTML =
+    "";
+
+
+  if (
+    !project.photos.length
+  ) {
+
+    const option =
+      document.createElement(
+        "option"
+      );
+
+
+    option.value =
+      "";
+
+
+    option.textContent =
+      "Add photos first";
+
+
+    coverPhotoSelect
+      .appendChild(
+        option
+      );
+
+
+    return;
+
+  }
+
+
+  project.photos.forEach(
+
+    function(photo, index) {
+
+
+      const option =
+        document.createElement(
+          "option"
+        );
+
+
+      option.value =
+        photo.id;
+
+
+      option.textContent =
+        (
+          index +
+          1
+        ) +
+        ". " +
+        (
+          photo.name ||
+          "Photo"
+        );
+
+
+      coverPhotoSelect
+        .appendChild(
+          option
+        );
+
+    }
+
+  );
+
+
+  if (
+    project.photos.some(
+
+      function(photo) {
+
+        return (
+          photo.id ===
+          current
+        );
+
+      }
+
+    )
+  ) {
+
+    coverPhotoSelect.value =
+      current;
+
+  }
+
+
+  else {
+
+    coverPhotoSelect.value =
+      project.photos[0].id;
+
+
+    project.cover.photoId =
+      project.photos[0].id;
+
+  }
+
+}
+
+
+// =========================================================
+// ADD PHOTOS
+// =========================================================
+
+photoInput.addEventListener(
+
+  "change",
+
+  async function(event) {
+
+
+    const files =
+      Array.from(
+        event.target.files ||
+        []
+      ).filter(
+
+        function(file) {
+
+          return file.type
+            .startsWith(
+              "image/"
+            );
+
+        }
+
+      );
+
+
+    if (!files.length) {
+
+      return;
+
+    }
+
+
+    topStatus.textContent =
+      "Adding photos...";
+
+
+    for (
+      const file
+      of files
+    ) {
+
+      project.photos.push({
+
+        id:
+          newId(),
+
+        name:
+          file.name,
+
+        blob:
+          file,
+
+        pageLayout:
+          "single",
+
+        fit:
+          "cover",
+
+        zoom:
+          1,
+
+        positionX:
+          50,
+
+        positionY:
+          50,
+
+        rotation:
+          0,
+
+        description:
+          "",
+
+        date:
+          "",
+
+        location:
+          ""
+
+      });
+
+    }
+
+
+    if (
+      !project.cover.photoId &&
+      project.photos[0]
+    ) {
+
+      project.cover.photoId =
+        project.photos[0].id;
+
+    }
+
+
+    photoInput.value =
+      "";
+
+
+    renderBuilder();
+
+
+    await saveProject();
+
+  }
+
+);
+
+
+// =========================================================
+// BUILDER
+// =========================================================
+
+function renderBuilder() {
+
+  if (!project) {
+
+    return;
+
+  }
+
+
+  emptyPhotos.classList.toggle(
+    "hidden",
+    project.photos.length >
+    0
+  );
+
+
+  photoList.innerHTML =
+    "";
+
+
+  project.photos.forEach(
+
+    function(photo, index) {
+
+      photoList.appendChild(
+        createPhotoCard(
+          photo,
+          index
+        )
+      );
+
+    }
+
+  );
+
+
+  updateCoverPhotoOptions();
+
+
+  renderBuilderSummary();
+
+}
+
+
+
+function renderBuilderSummary() {
+
+  const photos =
+    project?.photos?.length ||
+    0;
+
+
+  const pages =
+    project
+      ? getTotalPageCount()
+      : 0;
+
+
+  photoCountText.textContent =
+    photos +
+    (
+      photos ===
+      1
+
+        ? " photo"
+
+        : " photos"
+    );
+
+
+  pageCountText.textContent =
+    pages +
+    (
+      pages ===
+      1
+
+        ? " page"
+
+        : " pages"
+    );
+
+}
+
+
+// =========================================================
+// PHOTO CARD
+// =========================================================
+
+function createPhotoCard(
+  photo,
+  index
+) {
+
+  const card =
+    document.createElement(
+      "article"
+    );
+
+
+  card.className =
+    "photo-card";
+
+
+  const thumb =
+    document.createElement(
+      "div"
+    );
+
+
+  thumb.className =
+    "photo-thumb";
+
+
+  const image =
+    document.createElement(
+      "img"
+    );
+
+
+  image.src =
+    getObjectUrl(
+      photo
+    );
+
+
+  image.alt =
+    photo.name ||
+    "Photo";
+
+
+  thumb.appendChild(
+    image
+  );
+
+
+  const order =
+    document.createElement(
+      "span"
+    );
+
+
+  order.className =
+    "photo-order";
+
+
+  order.textContent =
+    "#" +
+    (
+      index +
+      1
+    );
+
+
+  thumb.appendChild(
+    order
+  );
+
+
+  const fields =
+    document.createElement(
+      "div"
+    );
+
+
+  fields.className =
+    "photo-fields";
+
+
+  fields.appendChild(
+
+    makeSelectField(
+
+      "Page layout",
+
+      photo.pageLayout,
+
+      Object.entries(
+        LAYOUTS
+      ).map(
+
+        function(
+          [
+            value,
+            item
+          ]
+        ) {
+
+          return {
+
+            value,
+
+            label:
+              item.label
+
+          };
+
+        }
+
+      ),
+
+      function(value) {
+
+        photo.pageLayout =
+          value;
+
+
+        renderBuilderSummary();
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeSelectField(
+
+      "Photo fit",
+
+      photo.fit,
+
+      [
+
+        {
+
+          value:
+            "cover",
+
+          label:
+            "Fill frame"
+
+        },
+
+        {
+
+          value:
+            "contain",
+
+          label:
+            "Show whole photo"
+
+        }
+
+      ],
+
+      function(value) {
+
+        photo.fit =
+          value;
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeTextField(
+
+      "Date",
+
+      "date",
+
+      photo.date,
+
+      function(value) {
+
+        photo.date =
+          value;
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeTextField(
+
+      "Location",
+
+      "text",
+
+      photo.location,
+
+      function(value) {
+
+        photo.location =
+          value.slice(
+            0,
+            90
+          );
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeTextareaField(
+
+      "Caption",
+
+      photo.description,
+
+      function(value) {
+
+        photo.description =
+          value.slice(
+            0,
+            300
+          );
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeRangeField(
+
+      "Zoom",
+
+      1,
+
+      2.4,
+
+      .05,
+
+      photo.zoom,
+
+      function(value) {
+
+        photo.zoom =
+          Number(
+            value
+          );
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeRangeField(
+
+      "Position X",
+
+      0,
+
+      100,
+
+      1,
+
+      photo.positionX,
+
+      function(value) {
+
+        photo.positionX =
+          Number(
+            value
+          );
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeRangeField(
+
+      "Position Y",
+
+      0,
+
+      100,
+
+      1,
+
+      photo.positionY,
+
+      function(value) {
+
+        photo.positionY =
+          Number(
+            value
+          );
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+
+    makeRangeField(
+
+      "Rotation",
+
+      -15,
+
+      15,
+
+      1,
+
+      photo.rotation,
+
+      function(value) {
+
+        photo.rotation =
+          Number(
+            value
+          );
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  const controls =
+    document.createElement(
+      "div"
+    );
+
+
+  controls.className =
+    "photo-controls";
+
+
+  controls.appendChild(
+
+    makeButton(
+
+      "↑ Move Up",
+
+      "icon-button",
+
+      function() {
+
+        movePhoto(
+          index,
+          -1
+        );
+
+      },
+
+      index ===
+      0
+
+    )
+
+  );
+
+
+  controls.appendChild(
+
+    makeButton(
+
+      "↓ Move Down",
+
+      "icon-button",
+
+      function() {
+
+        movePhoto(
+          index,
+          1
+        );
+
+      },
+
+      index ===
+      project.photos.length -
+      1
+
+    )
+
+  );
+
+
+  controls.appendChild(
+
+    makeButton(
+
+      "Use as Cover",
+
+      "icon-button",
+
+      function() {
+
+        project.cover.photoId =
+          photo.id;
+
+
+        updateCoverPhotoOptions();
+
+
+        scheduleAutosave();
+
+      }
+
+    )
+
+  );
+
+
+  controls.appendChild(
+
+    makeButton(
+
+      "Remove",
+
+      "icon-button danger",
+
+      function() {
+
+        removePhoto(
+          index
+        );
+
+      }
+
+    )
+
+  );
+
+
+  fields.appendChild(
+    controls
+  );
+
+
+  card.appendChild(
+    thumb
+  );
+
+
+  card.appendChild(
+    fields
+  );
+
+
+  return card;
+
+}
+
+
+// =========================================================
+// FORM BUILDERS
+// =========================================================
+
+function makeTextField(
+  label,
+  type,
+  value,
+  onInput
+) {
+
+  const wrapper =
+    document.createElement(
+      "label"
+    );
+
+
+  wrapper.className =
+    "field";
+
+
+  const title =
+    document.createElement(
+      "span"
+    );
+
+
+  title.textContent =
+    label;
+
+
+  const input =
+    document.createElement(
+      "input"
+    );
+
+
+  input.type =
+    type;
+
+
+  input.value =
+    value ||
+    "";
+
+
+  input.addEventListener(
+
+    "input",
+
+    function() {
+
+      onInput(
+        input.value
+      );
+
+    }
+
+  );
+
+
+  wrapper.append(
+    title,
+    input
+  );
+
+
+  return wrapper;
+
+}
+
+
+
+function makeTextareaField(
+  label,
+  value,
+  onInput
+) {
+
+  const wrapper =
+    document.createElement(
+      "label"
+    );
+
+
+  wrapper.className =
+    "field wide";
+
+
+  const title =
+    document.createElement(
+      "span"
+    );
+
+
+  title.textContent =
+    label;
+
+
+  const input =
+    document.createElement(
+      "textarea"
+    );
+
+
+  input.value =
+    value ||
+    "";
+
+
+  input.placeholder =
+    "Write a memory, caption, or little story...";
+
+
+  input.addEventListener(
+
+    "input",
+
+    function() {
+
+      onInput(
+        input.value
+      );
+
+    }
+
+  );
+
+
+  wrapper.append(
+    title,
+    input
+  );
+
+
+  return wrapper;
+
+}
+
+
+
+function makeSelectField(
+  label,
+  value,
+  options,
+  onChange
+) {
+
+  const wrapper =
+    document.createElement(
+      "label"
+    );
+
+
+  wrapper.className =
+    "field";
+
+
+  const title =
+    document.createElement(
+      "span"
+    );
+
+
+  title.textContent =
+    label;
+
+
+  const select =
+    document.createElement(
+      "select"
+    );
+
+
+  options.forEach(
+
+    function(item) {
+
+      const option =
+        document.createElement(
+          "option"
+        );
+
+
+      option.value =
+        item.value;
+
+
+      option.textContent =
+        item.label;
+
+
+      select.appendChild(
+        option
+      );
+
+    }
+
+  );
+
+
+  select.value =
+    value;
+
+
+  select.addEventListener(
+
+    "change",
+
+    function() {
+
+      onChange(
+        select.value
+      );
+
+    }
+
+  );
+
+
+  wrapper.append(
+    title,
+    select
+  );
+
+
+  return wrapper;
+
+}
+
+
+
+function makeRangeField(
+  label,
+  min,
+  max,
+  step,
+  value,
+  onInput
+) {
+
+  const wrapper =
+    document.createElement(
+      "label"
+    );
+
+
+  wrapper.className =
+    "field wide";
+
+
+  const title =
+    document.createElement(
+      "span"
+    );
+
+
+  title.textContent =
+    label;
+
+
+  const row =
+    document.createElement(
+      "div"
+    );
+
+
+  row.className =
+    "range-row";
+
+
+  const input =
+    document.createElement(
+      "input"
+    );
+
+
+  input.type =
+    "range";
+
+
+  input.min =
+    min;
+
+
+  input.max =
+    max;
+
+
+  input.step =
+    step;
+
+
+  input.value =
+    value;
+
+
+  const output =
+    document.createElement(
+      "output"
+    );
+
+
+  output.textContent =
+    input.value;
+
+
+  input.addEventListener(
+
+    "input",
+
+    function() {
+
+      output.textContent =
+        input.value;
+
+
+      onInput(
+        input.value
+      );
+
+    }
+
+  );
+
+
+  row.append(
+    input,
+    output
+  );
+
+
+  wrapper.append(
+    title,
+    row
+  );
+
+
+  return wrapper;
+
+}
+
+
+
+function makeButton(
+  text,
+  className,
+  onClick,
+  disabled = false
+) {
+
+  const button =
+    document.createElement(
+      "button"
+    );
+
+
+  button.type =
+    "button";
+
+
+  button.className =
+    className;
+
+
+  button.textContent =
+    text;
+
+
+  button.disabled =
+    disabled;
+
+
+  button.addEventListener(
+    "click",
+    onClick
+  );
+
+
+  return button;
+
+}
+
+
+// =========================================================
+// MOVE / REMOVE
+// =========================================================
+
+function movePhoto(
+  index,
+  direction
+) {
+
+  const target =
+    index +
+    direction;
+
+
+  if (
+    target <
+    0 ||
+    target >=
+    project.photos.length
+  ) {
+
+    return;
+
+  }
+
+
+  const photo =
+    project.photos.splice(
+      index,
+      1
+    )[0];
+
+
+  project.photos.splice(
+    target,
+    0,
+    photo
+  );
+
+
+  renderBuilder();
+
+
+  scheduleAutosave();
+
+}
+
+
+
+function removePhoto(
+  index
+) {
+
+  const photo =
+    project.photos[
+      index
+    ];
+
+
+  const okay =
+    confirm(
+      "Remove this photo from the album?"
+    );
+
+
+  if (!okay) {
+
+    return;
+
+  }
+
+
+  releaseObjectUrl(
+    photo.id
+  );
+
+
+  project.photos.splice(
+    index,
+    1
+  );
+
+
+  if (
+    project.cover.photoId ===
+    photo.id
+  ) {
+
+    project.cover.photoId =
+      project.photos[0]?.id ||
+      null;
+
+  }
+
+
+  renderBuilder();
+
+
+  scheduleAutosave();
+
+}
+
+
+// =========================================================
+// THUMBNAIL URLS
+// =========================================================
+
+function getObjectUrl(
+  photo
+) {
+
+  if (
+    objectUrls.has(
+      photo.id
+    )
+  ) {
+
+    return objectUrls.get(
+      photo.id
+    );
+
+  }
+
+
+  const url =
+    URL.createObjectURL(
+      photo.blob
+    );
+
+
+  objectUrls.set(
+    photo.id,
+    url
+  );
+
+
+  return url;
+
+}
+
+
+
+function releaseObjectUrl(
+  id
+) {
+
+  const url =
+    objectUrls.get(
+      id
+    );
+
+
+  if (url) {
+
+    URL.revokeObjectURL(
+      url
+    );
+
+
+    objectUrls.delete(
+      id
+    );
+
+  }
+
+}
+
+
+
+function releaseAllObjectUrls() {
+
+  objectUrls.forEach(
+
+    function(url) {
+
+      URL.revokeObjectURL(
+        url
+      );
+
+    }
+
+  );
+
+
+  objectUrls.clear();
+
+}
+
+
+// =========================================================
+// PREVIEW
+// =========================================================
+
+previewAlbumBtn.addEventListener(
+
+  "click",
+
+  generatePreview
+
+);
+
+
+
+async function generatePreview() {
+
+  if (
+    !project?.photos?.length
+  ) {
+
+    alert(
+      "Add at least one photo first."
+    );
+
+
+    return;
+
+  }
+
+
+  pullFormIntoProject();
+
+
+  await saveProject();
+
+
+  previewBook.innerHTML =
+    "";
+
+
+  previewTitle.textContent =
+    project.bookTitle;
+
+
+  showOnly(
+    previewScreen
+  );
+
+
+  previewProgress.classList.remove(
+    "hidden"
+  );
+
+
+  try {
+
+    if (
+      document.fonts?.ready
+    ) {
+
+      await document.fonts.ready;
+
+    }
+
+
+    const groups =
+      buildPageGroups();
+
+
+    if (
+      project.cover.enabled
+    ) {
+
+      previewProgressText.textContent =
+        "Rendering cover...";
+
+
+      appendPreviewPage(
+        await renderCoverToJPEG(),
+        "Cover"
+      );
+
+
+      await memoryPause();
+
+    }
+
+
+    for (
+      const group
+      of groups
+    ) {
+
+      previewProgressText.textContent =
+        "Rendering page " +
+        group.pageNumber +
+        " of " +
+        groups.length;
+
+
+      appendPreviewPage(
+
+        await renderContentPageToJPEG(
+          group
+        ),
+
+        "Page " +
+        group.pageNumber
+
+      );
+
+
+      await memoryPause();
+
+    }
+
+
+    previewProgress.classList.add(
+      "hidden"
+    );
+
+
+    topStatus.textContent =
+      "Preview ready";
+
+  }
+
+
+  catch(error) {
+
+    previewProgress.classList.add(
+      "hidden"
+    );
+
+
+    showError(
+      error
+    );
+
+  }
+
+}
+
+
+
+function appendPreviewPage(
+  dataUrl,
+  label
+) {
+
+  const wrapper =
+    document.createElement(
+      "article"
+    );
+
+
+  wrapper.className =
+    "preview-page";
+
+
+  const image =
+    document.createElement(
+      "img"
+    );
+
+
+  image.src =
+    dataUrl;
+
+
+  image.alt =
+    label;
+
+
+  const footer =
+    document.createElement(
+      "div"
+    );
+
+
+  footer.className =
+    "preview-page-label";
+
+
+  footer.textContent =
+    label;
+
+
+  wrapper.append(
+    image,
+    footer
+  );
+
+
+  previewBook.appendChild(
+    wrapper
+  );
+
+}
+
+
+
+backToBuilderBtn.addEventListener(
+
+  "click",
+
+  function() {
+
+    showOnly(
+      builderScreen
+    );
+
+  }
+
+);
+
+
+
+previewToPrintBtn.addEventListener(
 
   "click",
 
@@ -669,26 +3196,60 @@ prepareBtn.addEventListener(
 );
 
 
+// =========================================================
+// PRINT
+// =========================================================
+
+preparePrintFromBuilderBtn.addEventListener(
+
+  "click",
+
+  async function() {
+
+
+    if (
+      !project?.photos?.length
+    ) {
+
+      alert(
+        "Add at least one photo first."
+      );
+
+
+      return;
+
+    }
+
+
+    pullFormIntoProject();
+
+
+    await saveProject();
+
+
+    await prepareFlattenedAlbum();
+
+  }
+
+);
+
+
 
 async function prepareFlattenedAlbum() {
 
-  readyCard.classList.add(
-    "hidden"
-  );
+  if (
+    !project?.photos?.length
+  ) {
+
+    throw new Error(
+      "This album contains no photos."
+    );
+
+  }
 
 
-  errorCard.classList.add(
-    "hidden"
-  );
-
-
-  printReadyCard.classList.add(
-    "hidden"
-  );
-
-
-  progressCard.classList.remove(
-    "hidden"
+  showOnly(
+    progressCard
   );
 
 
@@ -696,24 +3257,10 @@ async function prepareFlattenedAlbum() {
     "";
 
 
-  clearFlatUrls();
-
-
-
   try {
 
-
-    topStatus.textContent =
-      "Building print pages...";
-
-
-    /*
-      Wait for our web fonts before canvas rendering.
-    */
-
     if (
-      document.fonts &&
-      document.fonts.ready
+      document.fonts?.ready
     ) {
 
       await document.fonts.ready;
@@ -721,57 +3268,43 @@ async function prepareFlattenedAlbum() {
     }
 
 
-
     const groups =
       buildPageGroups();
 
 
-    const totalPages =
-      groups.length +
-
-      (
-        project.cover?.enabled
-          ? 1
-          : 0
-      );
+    const total =
+      getTotalPageCount();
 
 
-    let finishedPages =
+    let finished =
       0;
 
 
-
-    // =====================================================
-    // COVER
-    // =====================================================
-
     if (
-      project.cover?.enabled
+      project.cover.enabled
     ) {
 
-
       updateProgress(
-
-        finishedPages,
-
-        totalPages,
-
+        finished,
+        total,
         "Rendering cover"
-
       );
-
-
-      const coverData =
-        await renderCoverToJPEG();
 
 
       appendFlatPage(
-        coverData
+        await renderCoverToJPEG()
       );
 
 
-      finishedPages +=
+      finished +=
         1;
+
+
+      updateProgress(
+        finished,
+        total,
+        "Cover finished"
+      );
 
 
       await memoryPause();
@@ -779,30 +3312,16 @@ async function prepareFlattenedAlbum() {
     }
 
 
-
-    // =====================================================
-    // CONTENT PAGES
-    // =====================================================
-
     for (
-      let groupIndex = 0;
-      groupIndex <
-      groups.length;
-      groupIndex += 1
+      const group
+      of groups
     ) {
-
-
-      const group =
-        groups[
-          groupIndex
-        ];
-
 
       updateProgress(
 
-        finishedPages,
+        finished,
 
-        totalPages,
+        total,
 
         "Rendering page " +
         group.pageNumber +
@@ -812,26 +3331,24 @@ async function prepareFlattenedAlbum() {
       );
 
 
-      const jpeg =
+      appendFlatPage(
+
         await renderContentPageToJPEG(
           group
-        );
+        )
 
-
-      appendFlatPage(
-        jpeg
       );
 
 
-      finishedPages +=
+      finished +=
         1;
 
 
       updateProgress(
 
-        finishedPages,
+        finished,
 
-        totalPages,
+        total,
 
         "Finished page " +
         group.pageNumber
@@ -844,22 +3361,14 @@ async function prepareFlattenedAlbum() {
     }
 
 
-
-    progressCard.classList.add(
-      "hidden"
-    );
-
-
-    printReadyCard.classList.remove(
-      "hidden"
-    );
-
-
     printReadySummary.textContent =
+      total +
+      " flattened album pages are ready.";
 
-      totalPages +
 
-      " flattened A4 pages are ready.";
+    showOnly(
+      printReadyCard
+    );
 
 
     topStatus.textContent =
@@ -867,33 +3376,12 @@ async function prepareFlattenedAlbum() {
 
   }
 
-  catch (error) {
 
+  catch(error) {
 
-    console.error(
+    showError(
       error
     );
-
-
-    progressCard.classList.add(
-      "hidden"
-    );
-
-
-    errorCard.classList.remove(
-      "hidden"
-    );
-
-
-    errorText.textContent =
-
-      "Page preparation failed: " +
-
-      error.message;
-
-
-    topStatus.textContent =
-      "Preparation failed";
 
   }
 
@@ -901,29 +3389,19 @@ async function prepareFlattenedAlbum() {
 
 
 
-// =========================================================
-// PROGRESS
-// =========================================================
-
 function updateProgress(
   finished,
   total,
   label
 ) {
 
-  const percentage =
+  const percent =
     Math.round(
-
-      total === 0
-
-        ? 0
-
-        : (
-            finished /
-            total
-          ) *
+      total
+        ? finished /
+          total *
           100
-
+        : 0
     );
 
 
@@ -932,21 +3410,17 @@ function updateProgress(
 
 
   progressBar.style.width =
-    percentage +
+    percent +
     "%";
 
 
   progressPercent.textContent =
-    percentage +
+    percent +
     "%";
 
 }
 
 
-
-// =========================================================
-// APPEND FLAT PAGE
-// =========================================================
 
 function appendFlatPage(
   dataUrl
@@ -978,24 +3452,12 @@ function appendFlatPage(
 
 
 
-// =========================================================
-// PRINT
-// =========================================================
-
 openPrintBtn.addEventListener(
 
   "click",
 
   async function() {
 
-
-    topStatus.textContent =
-      "Opening print screen...";
-
-
-    /*
-      Wait for every flattened JPEG to be decoded.
-    */
 
     const images =
       Array.from(
@@ -1024,9 +3486,12 @@ openPrintBtn.addEventListener(
 
       }
 
-      catch (error) {
 
-        // Continue.
+      catch(error) {
+
+        console.log(
+          error
+        );
 
       }
 
@@ -1040,18 +3505,29 @@ openPrintBtn.addEventListener(
 
     window.print();
 
-
-    topStatus.textContent =
-      "Ready to print";
-
   }
 
 );
 
 
 
+returnToBuilderBtn.addEventListener(
+
+  "click",
+
+  function() {
+
+    showOnly(
+      builderScreen
+    );
+
+  }
+
+);
+
+
 // =========================================================
-// CREATE CANVAS
+// CANVAS
 // =========================================================
 
 function createPageCanvas(
@@ -1078,16 +3554,18 @@ function createPageCanvas(
       "2d",
 
       {
-        alpha: false
+        alpha:
+          false
       }
 
     );
 
 
   const theme =
-    getTheme(
+    THEMES[
       themeName
-    );
+    ] ||
+    THEMES.classic;
 
 
   context.fillStyle =
@@ -1095,24 +3573,16 @@ function createPageCanvas(
 
 
   context.fillRect(
-
     0,
-
     0,
-
     PAGE_WIDTH,
-
     PAGE_HEIGHT
-
   );
 
 
   drawLuxuryBorder(
-
     context,
-
     theme
-
   );
 
 
@@ -1130,62 +3600,26 @@ function createPageCanvas(
 
 
 
-// =========================================================
-// THEME
-// =========================================================
-
-function getTheme(
-  name
-) {
-
-  return (
-
-    THEMES[name] ||
-    THEMES.classic
-
-  );
-
-}
-
-
-
-// =========================================================
-// BORDER
-// =========================================================
-
 function drawLuxuryBorder(
   context,
   theme
 ) {
-
-  const outer =
-    38;
-
-
-  const inner =
-    54;
-
 
   context.strokeStyle =
     theme.gold;
 
 
   context.lineWidth =
-    3.5;
+    3;
 
 
   context.strokeRect(
-
-    outer,
-
-    outer,
-
+    38,
+    38,
     PAGE_WIDTH -
-    outer * 2,
-
+    76,
     PAGE_HEIGHT -
-    outer * 2
-
+    76
   );
 
 
@@ -1198,26 +3632,43 @@ function drawLuxuryBorder(
 
 
   context.strokeRect(
-
-    inner,
-
-    inner,
-
+    54,
+    54,
     PAGE_WIDTH -
-    inner * 2,
-
+    108,
     PAGE_HEIGHT -
-    inner * 2
-
+    108
   );
 
 }
 
 
-
 // =========================================================
 // COVER
 // =========================================================
+
+function getCoverPhoto() {
+
+  return (
+    project.photos.find(
+
+      function(photo) {
+
+        return (
+          photo.id ===
+          project.cover.photoId
+        );
+
+      }
+
+    ) ||
+
+    project.photos[0]
+  );
+
+}
+
+
 
 async function renderCoverToJPEG() {
 
@@ -1240,8 +3691,7 @@ async function renderCoverToJPEG() {
 
 
   const cover =
-    project.cover ||
-    {};
+    project.cover;
 
 
   const photo =
@@ -1254,11 +3704,29 @@ async function renderCoverToJPEG() {
     );
 
 
-
   if (
     cover.style ===
     "full"
   ) {
+
+    context.save();
+
+
+    context.beginPath();
+
+
+    context.rect(
+      55,
+      55,
+      PAGE_WIDTH -
+      110,
+      PAGE_HEIGHT -
+      110
+    );
+
+
+    context.clip();
+
 
     drawTransformedImage(
 
@@ -1266,49 +3734,43 @@ async function renderCoverToJPEG() {
 
       image,
 
-      0,
+      55,
 
-      0,
+      55,
 
-      PAGE_WIDTH,
+      PAGE_WIDTH -
+      110,
 
-      PAGE_HEIGHT,
+      PAGE_HEIGHT -
+      110,
 
       cover
 
     );
 
 
+    context.restore();
+
+
     const gradient =
       context.createLinearGradient(
-
         0,
-
         PAGE_HEIGHT *
-        .55,
-
+        .48,
         0,
-
         PAGE_HEIGHT
-
       );
 
 
     gradient.addColorStop(
-
       0,
-
       "rgba(0,0,0,0)"
-
     );
 
 
     gradient.addColorStop(
-
       1,
-
-      "rgba(0,0,0,.78)"
-
+      "rgba(0,0,0,.82)"
     );
 
 
@@ -1317,17 +3779,13 @@ async function renderCoverToJPEG() {
 
 
     context.fillRect(
-
-      0,
-
+      55,
       PAGE_HEIGHT *
-      .5,
-
-      PAGE_WIDTH,
-
+      .45,
+      PAGE_WIDTH -
+      110,
       PAGE_HEIGHT *
-      .5
-
+      .52
     );
 
 
@@ -1340,7 +3798,7 @@ async function renderCoverToJPEG() {
 
 
     context.font =
-      '600 72px "Playfair Display", Georgia';
+      '600 74px "Playfair Display", Georgia';
 
 
     drawWrappedText(
@@ -1348,18 +3806,19 @@ async function renderCoverToJPEG() {
       context,
 
       cover.title ||
-      project.bookTitle ||
-      "Memory Book",
+      project.bookTitle,
 
-      100,
+      105,
 
       PAGE_HEIGHT -
-      285,
+      290,
 
       PAGE_WIDTH -
-      200,
+      210,
 
-      82
+      82,
+
+      3
 
     );
 
@@ -1369,19 +3828,15 @@ async function renderCoverToJPEG() {
 
 
     context.fillStyle =
-      "#f3e8d0";
+      "#f2e6d1";
 
 
     context.fillText(
-
       cover.subtitle ||
       "",
-
-      102,
-
+      106,
       PAGE_HEIGHT -
       165
-
     );
 
 
@@ -1394,15 +3849,11 @@ async function renderCoverToJPEG() {
 
 
     context.fillText(
-
       cover.dateRange ||
       "",
-
-      102,
-
+      106,
       PAGE_HEIGHT -
       105
-
     );
 
   }
@@ -1413,16 +3864,16 @@ async function renderCoverToJPEG() {
     "minimal"
   ) {
 
-    context.fillStyle =
-      theme.text;
-
-
     context.textAlign =
       "center";
 
 
+    context.fillStyle =
+      theme.text;
+
+
     context.font =
-      '600 77px "Playfair Display", Georgia';
+      '600 76px "Playfair Display", Georgia';
 
 
     drawWrappedTextCentered(
@@ -1430,13 +3881,12 @@ async function renderCoverToJPEG() {
       context,
 
       cover.title ||
-      project.bookTitle ||
-      "Memory Book",
+      project.bookTitle,
 
       PAGE_WIDTH /
       2,
 
-      185,
+      180,
 
       PAGE_WIDTH -
       180,
@@ -1446,24 +3896,20 @@ async function renderCoverToJPEG() {
     );
 
 
-    context.font =
-      'italic 31px "Cormorant Garamond", Georgia';
-
-
     context.fillStyle =
       theme.muted;
 
 
-    context.fillText(
+    context.font =
+      'italic 31px "Cormorant Garamond", Georgia';
 
+
+    context.fillText(
       cover.subtitle ||
       "",
-
       PAGE_WIDTH /
       2,
-
-      340
-
+      350
     );
 
 
@@ -1475,12 +3921,12 @@ async function renderCoverToJPEG() {
 
       115,
 
-      420,
+      430,
 
       PAGE_WIDTH -
       230,
 
-      1050,
+      1020,
 
       cover,
 
@@ -1498,15 +3944,11 @@ async function renderCoverToJPEG() {
 
 
     context.fillText(
-
       cover.dateRange ||
       "",
-
       PAGE_WIDTH /
       2,
-
       1575
-
     );
 
   }
@@ -1527,7 +3969,7 @@ async function renderCoverToJPEG() {
       PAGE_WIDTH -
       184,
 
-      1160,
+      1150,
 
       cover,
 
@@ -1548,53 +3990,27 @@ async function renderCoverToJPEG() {
 
 
     context.moveTo(
-
       180,
-
       1320
-
     );
 
 
     context.lineTo(
-
       PAGE_WIDTH -
       180,
-
       1320
-
     );
 
 
     context.stroke();
 
 
-
-    context.fillStyle =
-      theme.background;
-
-
-    context.fillRect(
-
-      PAGE_WIDTH /
-      2 -
-      32,
-
-      1305,
-
-      64,
-
-      30
-
-    );
+    context.textAlign =
+      "center";
 
 
     context.fillStyle =
       theme.gold;
-
-
-    context.textAlign =
-      "center";
 
 
     context.font =
@@ -1602,14 +4018,10 @@ async function renderCoverToJPEG() {
 
 
     context.fillText(
-
       "✦",
-
       PAGE_WIDTH /
       2,
-
       1330
-
     );
 
 
@@ -1626,8 +4038,7 @@ async function renderCoverToJPEG() {
       context,
 
       cover.title ||
-      project.bookTitle ||
-      "Memory Book",
+      project.bookTitle,
 
       PAGE_WIDTH /
       2,
@@ -1642,112 +4053,48 @@ async function renderCoverToJPEG() {
     );
 
 
-    context.font =
-      'italic 31px "Cormorant Garamond", Georgia';
-
-
     context.fillStyle =
       theme.muted;
 
 
-    context.fillText(
+    context.font =
+      'italic 31px "Cormorant Garamond", Georgia';
 
+
+    context.fillText(
       cover.subtitle ||
       "",
-
       PAGE_WIDTH /
       2,
-
       1535
-
     );
-
-
-    context.font =
-      '700 19px "Montserrat", Arial';
 
 
     context.fillStyle =
       theme.gold;
 
 
-    context.fillText(
+    context.font =
+      '700 19px "Montserrat", Arial';
 
+
+    context.fillText(
       cover.dateRange ||
       "",
-
       PAGE_WIDTH /
       2,
-
       1600
-
     );
 
   }
 
 
-
-  image.src =
-    "";
-
-
-  const result =
-    canvas.toDataURL(
-
-      "image/jpeg",
-
-      .88
-
-    );
-
-
-  canvas.width =
-    1;
-
-
-  canvas.height =
-    1;
-
-
-  return result;
-
-}
-
-
-
-// =========================================================
-// COVER PHOTO
-// =========================================================
-
-function getCoverPhoto() {
-
-  const photoId =
-    project.cover?.photoId;
-
-
-  return (
-
-    project.photos.find(
-
-      function(photo) {
-
-        return (
-          photo.id ===
-          photoId
-        );
-
-      }
-
-    )
-
-    ||
-
-    project.photos[0]
-
+  return canvas.toDataURL(
+    "image/jpeg",
+    .88
   );
 
 }
-
 
 
 // =========================================================
@@ -1776,20 +4123,14 @@ async function renderContentPageToJPEG(
     setup.theme;
 
 
-
   drawPageHeader(
-
     context,
-
     theme,
-
     group.pageNumber
-
   );
 
 
-
-  const loadedPhotos =
+  const items =
     [];
 
 
@@ -1798,187 +4139,111 @@ async function renderContentPageToJPEG(
     of group.photos
   ) {
 
-    const image =
-      await loadBlobImage(
-        photo.blob
-      );
-
-
-    loadedPhotos.push({
+    items.push({
 
       photo,
 
-      image
+      image:
+        await loadBlobImage(
+          photo.blob
+        )
 
     });
 
   }
 
 
-
-  if (
-    group.layout ===
-    "full"
+  switch (
+    group.layout
   ) {
 
-    drawFullPage(
+    case "full":
 
-      context,
+      drawFullPage(
+        context,
+        items[0],
+        theme
+      );
 
-      loadedPhotos[0],
-
-      theme
-
-    );
-
-  }
+      break;
 
 
-  else if (
-    group.layout ===
-    "two-horizontal"
-  ) {
+    case "two-horizontal":
 
-    drawTwoHorizontal(
+      drawTwoHorizontal(
+        context,
+        items,
+        theme
+      );
 
-      context,
-
-      loadedPhotos,
-
-      theme
-
-    );
-
-  }
+      break;
 
 
-  else if (
-    group.layout ===
-    "two-vertical"
-  ) {
+    case "two-vertical":
 
-    drawTwoVertical(
+      drawTwoVertical(
+        context,
+        items,
+        theme
+      );
 
-      context,
-
-      loadedPhotos,
-
-      theme
-
-    );
-
-  }
+      break;
 
 
-  else if (
-    group.layout ===
-    "three-featured"
-  ) {
+    case "three-featured":
 
-    drawThreeFeatured(
+      drawThreeFeatured(
+        context,
+        items,
+        theme
+      );
 
-      context,
-
-      loadedPhotos,
-
-      theme
-
-    );
-
-  }
+      break;
 
 
-  else if (
-    group.layout ===
-    "four-grid"
-  ) {
+    case "four-grid":
 
-    drawFourGrid(
+      drawFourGrid(
+        context,
+        items,
+        theme
+      );
 
-      context,
+      break;
 
-      loadedPhotos,
 
-      theme
+    case "scrapbook":
 
-    );
+      drawScrapbook(
+        context,
+        items,
+        theme
+      );
+
+      break;
+
+
+    default:
+
+      drawSingle(
+        context,
+        items[0],
+        theme
+      );
 
   }
 
 
-  else if (
-    group.layout ===
-    "scrapbook"
-  ) {
-
-    drawScrapbook(
-
-      context,
-
-      loadedPhotos,
-
-      theme
-
-    );
-
-  }
-
-
-  else {
-
-    drawSingle(
-
-      context,
-
-      loadedPhotos[0],
-
-      theme
-
-    );
-
-  }
-
-
-
-  loadedPhotos.forEach(
-
-    function(item) {
-
-      item.image.src =
-        "";
-
-    }
-
+  return canvas.toDataURL(
+    "image/jpeg",
+    .88
   );
-
-
-
-  const result =
-    canvas.toDataURL(
-
-      "image/jpeg",
-
-      .88
-
-    );
-
-
-  canvas.width =
-    1;
-
-
-  canvas.height =
-    1;
-
-
-  return result;
 
 }
 
 
-
 // =========================================================
-// PAGE HEADER
+// HEADER
 // =========================================================
 
 function drawPageHeader(
@@ -2000,14 +4265,9 @@ function drawPageHeader(
 
 
   context.fillText(
-
-    project.bookTitle ||
-    "Memory Book",
-
+    project.bookTitle,
     80,
-
     105
-
   );
 
 
@@ -2023,26 +4283,19 @@ function drawPageHeader(
 
 
   context.moveTo(
-
     80,
-
     126
-
   );
 
 
   context.lineTo(
-
     PAGE_WIDTH -
     80,
-
     126
-
   );
 
 
   context.stroke();
-
 
 
   if (
@@ -2083,9 +4336,8 @@ function drawPageHeader(
 }
 
 
-
 // =========================================================
-// SINGLE PAGE
+// SINGLE
 // =========================================================
 
 function drawSingle(
@@ -2129,8 +4381,6 @@ function drawSingle(
     PAGE_WIDTH -
     210,
 
-    190,
-
     theme,
 
     true
@@ -2140,9 +4390,8 @@ function drawSingle(
 }
 
 
-
 // =========================================================
-// FULL PAGE
+// FULL
 // =========================================================
 
 function drawFullPage(
@@ -2154,15 +4403,12 @@ function drawFullPage(
   const x =
     65;
 
-
   const y =
     150;
-
 
   const width =
     PAGE_WIDTH -
     130;
-
 
   const height =
     PAGE_HEIGHT -
@@ -2176,15 +4422,10 @@ function drawFullPage(
 
 
   context.rect(
-
     x,
-
     y,
-
     width,
-
     height
-
   );
 
 
@@ -2212,35 +4453,24 @@ function drawFullPage(
 
   const gradient =
     context.createLinearGradient(
-
       0,
-
       PAGE_HEIGHT -
-      420,
-
+      450,
       0,
-
       PAGE_HEIGHT -
       65
-
     );
 
 
   gradient.addColorStop(
-
     0,
-
     "rgba(0,0,0,0)"
-
   );
 
 
   gradient.addColorStop(
-
     1,
-
-    "rgba(0,0,0,.80)"
-
+    "rgba(0,0,0,.82)"
   );
 
 
@@ -2249,29 +4479,23 @@ function drawFullPage(
 
 
   context.fillRect(
-
     x,
-
     PAGE_HEIGHT -
-    470,
-
+    480,
     width,
-
-    405
-
+    415
   );
 
 
   context.restore();
 
 
+  context.textAlign =
+    "left";
+
 
   context.fillStyle =
     "#e4c675";
-
-
-  context.textAlign =
-    "left";
 
 
   context.font =
@@ -2279,16 +4503,12 @@ function drawFullPage(
 
 
   context.fillText(
-
     buildDateLocation(
       item.photo
     ),
-
     105,
-
     PAGE_HEIGHT -
     215
-
   );
 
 
@@ -2304,8 +4524,7 @@ function drawFullPage(
 
     context,
 
-    item.photo.description ||
-    "",
+    item.photo.description,
 
     105,
 
@@ -2324,9 +4543,8 @@ function drawFullPage(
 }
 
 
-
 // =========================================================
-// TWO HORIZONTAL
+// TWO SIDE-BY-SIDE
 // =========================================================
 
 function drawTwoHorizontal(
@@ -2351,6 +4569,7 @@ function drawTwoHorizontal(
   items.forEach(
 
     function(item, index) {
+
 
       const x =
         85 +
@@ -2388,13 +4607,13 @@ function drawTwoHorizontal(
 
         item.photo,
 
-        x + 8,
+        x +
+        8,
 
         1365,
 
-        width - 16,
-
-        260,
+        width -
+        16,
 
         theme,
 
@@ -2409,9 +4628,8 @@ function drawTwoHorizontal(
 }
 
 
-
 // =========================================================
-// TWO VERTICAL
+// TWO STACKED
 // =========================================================
 
 function drawTwoVertical(
@@ -2420,18 +4638,10 @@ function drawTwoVertical(
   theme
 ) {
 
-  const pageWidth =
-    PAGE_WIDTH -
-    170;
-
-
-  const blockHeight =
-    690;
-
-
   items.forEach(
 
     function(item, index) {
+
 
       const y =
         165 +
@@ -2451,7 +4661,7 @@ function drawTwoVertical(
 
         700,
 
-        blockHeight,
+        650,
 
         item.photo,
 
@@ -2468,11 +4678,10 @@ function drawTwoVertical(
 
         820,
 
-        y + 130,
+        y +
+        135,
 
         325,
-
-        350,
 
         theme,
 
@@ -2485,7 +4694,6 @@ function drawTwoVertical(
   );
 
 }
-
 
 
 // =========================================================
@@ -2535,8 +4743,6 @@ function drawThreeFeatured(
 
       685,
 
-      190,
-
       theme,
 
       false
@@ -2544,15 +4750,6 @@ function drawThreeFeatured(
     );
 
   }
-
-
-
-  const x =
-    810;
-
-
-  const width =
-    345;
 
 
   if (
@@ -2565,11 +4762,11 @@ function drawThreeFeatured(
 
       items[1].image,
 
-      x,
+      810,
 
       165,
 
-      width,
+      345,
 
       565,
 
@@ -2586,13 +4783,11 @@ function drawThreeFeatured(
 
       items[1].photo,
 
-      x,
+      810,
 
       750,
 
-      width,
-
-      125,
+      345,
 
       theme,
 
@@ -2601,7 +4796,6 @@ function drawThreeFeatured(
     );
 
   }
-
 
 
   if (
@@ -2614,11 +4808,11 @@ function drawThreeFeatured(
 
       items[2].image,
 
-      x,
+      810,
 
       905,
 
-      width,
+      345,
 
       565,
 
@@ -2635,13 +4829,11 @@ function drawThreeFeatured(
 
       items[2].photo,
 
-      x,
+      810,
 
       1490,
 
-      width,
-
-      125,
+      345,
 
       theme,
 
@@ -2652,7 +4844,6 @@ function drawThreeFeatured(
   }
 
 }
-
 
 
 // =========================================================
@@ -2685,6 +4876,7 @@ function drawFourGrid(
   items.forEach(
 
     function(item, index) {
+
 
       const column =
         index %
@@ -2740,15 +4932,15 @@ function drawFourGrid(
 
         item.photo,
 
-        x + 5,
+        x +
+        5,
 
         y +
         height +
         22,
 
-        width - 10,
-
-        110,
+        width -
+        10,
 
         theme,
 
@@ -2761,7 +4953,6 @@ function drawFourGrid(
   );
 
 }
-
 
 
 // =========================================================
@@ -2777,27 +4968,60 @@ function drawScrapbook(
   const cards = [
 
     {
-      x: 125,
-      y: 210,
-      width: 610,
-      height: 665,
-      rotation: -0.055
+
+      x:
+        125,
+
+      y:
+        210,
+
+      width:
+        610,
+
+      height:
+        665,
+
+      rotation:
+        -.055
+
     },
 
     {
-      x: 575,
-      y: 620,
-      width: 555,
-      height: 640,
-      rotation: 0.06
+
+      x:
+        575,
+
+      y:
+        620,
+
+      width:
+        555,
+
+      height:
+        640,
+
+      rotation:
+        .06
+
     },
 
     {
-      x: 210,
-      y: 990,
-      width: 600,
-      height: 630,
-      rotation: -0.035
+
+      x:
+        210,
+
+      y:
+        990,
+
+      width:
+        600,
+
+      height:
+        630,
+
+      rotation:
+        -.035
+
     }
 
   ];
@@ -2807,8 +5031,18 @@ function drawScrapbook(
 
     function(item, index) {
 
+
       const card =
-        cards[index];
+        cards[
+          index
+        ];
+
+
+      if (!card) {
+
+        return;
+
+      }
 
 
       context.save();
@@ -2837,7 +5071,7 @@ function drawScrapbook(
 
 
       context.shadowColor =
-        "rgba(0,0,0,.17)";
+        "rgba(0,0,0,.18)";
 
 
       context.shadowBlur =
@@ -2948,8 +5182,7 @@ function drawScrapbook(
 
         context,
 
-        item.photo.description ||
-        "",
+        item.photo.description,
 
         -card.width /
         2 +
@@ -2978,7 +5211,6 @@ function drawScrapbook(
 }
 
 
-
 // =========================================================
 // PHOTO FRAME
 // =========================================================
@@ -2999,15 +5231,10 @@ function drawPhotoFrame(
 
 
   context.fillRect(
-
     x,
-
     y,
-
     width,
-
     height
-
   );
 
 
@@ -3020,15 +5247,10 @@ function drawPhotoFrame(
 
 
   context.strokeRect(
-
     x,
-
     y,
-
     width,
-
     height
-
   );
 
 
@@ -3044,15 +5266,19 @@ function drawPhotoFrame(
 
   context.rect(
 
-    x + inset,
+    x +
+    inset,
 
-    y + inset,
+    y +
+    inset,
 
     width -
-    inset * 2,
+    inset *
+    2,
 
     height -
-    inset * 2
+    inset *
+    2
 
   );
 
@@ -3066,15 +5292,19 @@ function drawPhotoFrame(
 
     image,
 
-    x + inset,
+    x +
+    inset,
 
-    y + inset,
+    y +
+    inset,
 
     width -
-    inset * 2,
+    inset *
+    2,
 
     height -
-    inset * 2,
+    inset *
+    2,
 
     photo
 
@@ -3083,34 +5313,11 @@ function drawPhotoFrame(
 
   context.restore();
 
-
-
-  context.strokeStyle =
-    theme.lightGold;
-
-
-  context.lineWidth =
-    1;
-
-
-  context.strokeRect(
-
-    x + 6,
-
-    y + 6,
-
-    width - 12,
-
-    height - 12
-
-  );
-
 }
 
 
-
 // =========================================================
-// TRANSFORMED IMAGE
+// IMAGE POSITION / ZOOM / ROTATION
 // =========================================================
 
 function drawTransformedImage(
@@ -3139,7 +5346,7 @@ function drawTransformedImage(
     1;
 
 
-  const positionX =
+  const px =
     (
       settings.positionX ??
       50
@@ -3147,7 +5354,7 @@ function drawTransformedImage(
     100;
 
 
-  const positionY =
+  const py =
     (
       settings.positionY ??
       50
@@ -3166,14 +5373,12 @@ function drawTransformedImage(
     180;
 
 
-
   const imageWidth =
     image.naturalWidth;
 
 
   const imageHeight =
     image.naturalHeight;
-
 
 
   let scale;
@@ -3186,32 +5391,26 @@ function drawTransformedImage(
 
     scale =
       Math.min(
-
         width /
         imageWidth,
-
         height /
         imageHeight
-
       );
 
   }
+
 
   else {
 
     scale =
       Math.max(
-
         width /
         imageWidth,
-
         height /
         imageHeight
-
       );
 
   }
-
 
 
   scale *=
@@ -3228,12 +5427,6 @@ function drawTransformedImage(
     scale;
 
 
-
-  /*
-    Position 0 = left/top
-    Position 1 = right/bottom.
-  */
-
   const availableX =
     width -
     drawWidth;
@@ -3244,30 +5437,32 @@ function drawTransformedImage(
     drawHeight;
 
 
-  const drawX =
-    availableX *
-    positionX;
+  const shiftX =
+    (
+      px -
+      .5
+    ) *
+    availableX;
 
 
-  const drawY =
-    availableY *
-    positionY;
-
+  const shiftY =
+    (
+      py -
+      .5
+    ) *
+    availableY;
 
 
   context.save();
 
 
   context.translate(
-
     x +
     width /
     2,
-
     y +
     height /
     2
-
   );
 
 
@@ -3280,13 +5475,13 @@ function drawTransformedImage(
 
     image,
 
-    -width /
+    -drawWidth /
     2 +
-    drawX,
+    shiftX,
 
-    -height /
+    -drawHeight /
     2 +
-    drawY,
+    shiftY,
 
     drawWidth,
 
@@ -3300,7 +5495,6 @@ function drawTransformedImage(
 }
 
 
-
 // =========================================================
 // CAPTION
 // =========================================================
@@ -3311,7 +5505,6 @@ function drawCaption(
   x,
   y,
   width,
-  height,
   theme,
   large
 ) {
@@ -3338,16 +5531,16 @@ function drawCaption(
       : '600 18px "Playfair Display", Georgia';
 
 
-  context.fillText(
+  if (meta) {
 
-    meta,
+    context.fillText(
+      meta,
+      x,
+      y +
+      28
+    );
 
-    x,
-
-    y +
-    28
-
-  );
+  }
 
 
   context.fillStyle =
@@ -3366,8 +5559,7 @@ function drawCaption(
 
     context,
 
-    photo.description ||
-    "",
+    photo.description,
 
     x,
 
@@ -3380,14 +5572,11 @@ function drawCaption(
       ? 38
       : 28,
 
-    large
-      ? 3
-      : 3
+    3
 
   );
 
 }
-
 
 
 // =========================================================
@@ -3429,16 +5618,14 @@ function buildDateLocation(
 
   return (
     date ||
-    location ||
-    ""
+    location
   );
 
 }
 
 
-
 // =========================================================
-// LOAD BLOB IMAGE
+// IMAGE LOADING
 // =========================================================
 
 function loadBlobImage(
@@ -3453,10 +5640,13 @@ function loadBlobImage(
       if (!blob) {
 
         reject(
+
           new Error(
-            "One of the saved photos is missing."
+            "One of the album photos is missing."
           )
+
         );
+
 
         return;
 
@@ -3476,7 +5666,6 @@ function loadBlobImage(
       image.onload =
         function() {
 
-
           URL.revokeObjectURL(
             url
           );
@@ -3492,16 +5681,17 @@ function loadBlobImage(
       image.onerror =
         function() {
 
-
           URL.revokeObjectURL(
             url
           );
 
 
           reject(
+
             new Error(
-              "Safari could not decode one of the album photos."
+              "The browser could not decode one of the photos."
             )
+
           );
 
         };
@@ -3517,9 +5707,8 @@ function loadBlobImage(
 }
 
 
-
 // =========================================================
-// TEXT WRAPPING
+// TEXT WRAP
 // =========================================================
 
 function drawWrappedText(
@@ -3536,9 +5725,20 @@ function drawWrappedText(
     String(
       text ||
       ""
-    ).split(
-      /\s+/
-    );
+    )
+      .trim()
+      .split(
+        /\s+/
+      );
+
+
+  if (
+    !words[0]
+  ) {
+
+    return;
+
+  }
 
 
   let line =
@@ -3549,37 +5749,30 @@ function drawWrappedText(
     0;
 
 
-
   for (
-    let index = 0;
-    index <
-    words.length;
-    index += 1
+    const word
+    of words
   ) {
 
-
-    const testLine =
-      line +
-      words[index] +
-      " ";
-
-
-    const metrics =
-      context.measureText(
-        testLine
-      );
+    const test =
+      line
+        ? line +
+          " " +
+          word
+        : word;
 
 
     if (
-      metrics.width >
+      context.measureText(
+        test
+      ).width >
       maxWidth &&
       line
     ) {
 
-
       context.fillText(
 
-        line.trim(),
+        line,
 
         x,
 
@@ -3591,8 +5784,7 @@ function drawWrappedText(
 
 
       line =
-        words[index] +
-        " ";
+        word;
 
 
       lineNumber +=
@@ -3610,15 +5802,15 @@ function drawWrappedText(
 
     }
 
+
     else {
 
       line =
-        testLine;
+        test;
 
     }
 
   }
-
 
 
   if (
@@ -3629,7 +5821,7 @@ function drawWrappedText(
 
     context.fillText(
 
-      line.trim(),
+      line,
 
       x,
 
@@ -3645,10 +5837,6 @@ function drawWrappedText(
 
 
 
-// =========================================================
-// CENTERED WRAPPED TEXT
-// =========================================================
-
 function drawWrappedTextCentered(
   context,
   text,
@@ -3662,21 +5850,23 @@ function drawWrappedTextCentered(
     String(
       text ||
       ""
-    ).split(
-      /\s+/
-    );
+    )
+      .trim()
+      .split(
+        /\s+/
+      );
+
+
+  context.textAlign =
+    "center";
 
 
   let line =
     "";
 
 
-  let lineNumber =
+  let row =
     0;
-
-
-  context.textAlign =
-    "center";
 
 
   for (
@@ -3684,11 +5874,12 @@ function drawWrappedTextCentered(
     of words
   ) {
 
-
     const test =
-      line +
-      word +
-      " ";
+      line
+        ? line +
+          " " +
+          word
+        : word;
 
 
     if (
@@ -3699,29 +5890,28 @@ function drawWrappedTextCentered(
       line
     ) {
 
-
       context.fillText(
 
-        line.trim(),
+        line,
 
         centerX,
 
         y +
-        lineNumber *
+        row *
         lineHeight
 
       );
 
 
       line =
-        word +
-        " ";
+        word;
 
 
-      lineNumber +=
+      row +=
         1;
 
     }
+
 
     else {
 
@@ -3737,12 +5927,12 @@ function drawWrappedTextCentered(
 
     context.fillText(
 
-      line.trim(),
+      line,
 
       centerX,
 
       y +
-      lineNumber *
+      row *
       lineHeight
 
     );
@@ -3752,9 +5942,8 @@ function drawWrappedTextCentered(
 }
 
 
-
 // =========================================================
-// DATE FORMAT
+// DATE
 // =========================================================
 
 function formatDate(
@@ -3763,7 +5952,9 @@ function formatDate(
 
   const parts =
     value
-      .split("-")
+      .split(
+        "-"
+      )
       .map(
         Number
       );
@@ -3781,14 +5972,10 @@ function formatDate(
 
   const date =
     new Date(
-
       parts[0],
-
       parts[1] -
       1,
-
       parts[2]
-
     );
 
 
@@ -3797,6 +5984,7 @@ function formatDate(
     undefined,
 
     {
+
       year:
         "numeric",
 
@@ -3805,6 +5993,7 @@ function formatDate(
 
       day:
         "numeric"
+
     }
 
   ).format(
@@ -3815,22 +6004,52 @@ function formatDate(
 
 
 
-// =========================================================
-// MEMORY PAUSE
-// =========================================================
+function formatSavedDate(
+  value
+) {
 
-async function memoryPause() {
+  if (!value) {
 
-  /*
-    Let iOS Safari finish garbage collection between pages.
-  */
+    return "recently";
 
-  await wait(
-    90
-  );
+  }
+
+
+  try {
+
+    return new Intl.DateTimeFormat(
+
+      undefined,
+
+      {
+
+        month:
+          "short",
+
+        day:
+          "numeric",
+
+        year:
+          "numeric"
+
+      }
+
+    ).format(
+      new Date(
+        value
+      )
+    );
+
+  }
+
+
+  catch(error) {
+
+    return "recently";
+
+  }
 
 }
-
 
 
 // =========================================================
@@ -3846,11 +6065,8 @@ function wait(
     function(resolve) {
 
       setTimeout(
-
         resolve,
-
         milliseconds
-
       );
 
     }
@@ -3861,44 +6077,127 @@ function wait(
 
 
 
+async function memoryPause() {
+
+  await wait(
+    90
+  );
+
+}
+
+
+// =========================================================
+// ERROR
+// =========================================================
+
+function showError(
+  error
+) {
+
+  console.error(
+    error
+  );
+
+
+  errorText.textContent =
+    error?.message ||
+    String(
+      error
+    );
+
+
+  topStatus.textContent =
+    "Error";
+
+
+  showOnly(
+    errorCard
+  );
+
+}
+
+
+
+errorBackBtn.addEventListener(
+
+  "click",
+
+  function() {
+
+    if (project) {
+
+      showOnly(
+        builderScreen
+      );
+
+    }
+
+
+    else {
+
+      showOnly(
+        homeScreen
+      );
+
+    }
+
+  }
+
+);
+
+
 // =========================================================
 // CLEANUP
 // =========================================================
 
-function clearFlatUrls() {
+window.addEventListener(
 
-  flatPageUrls.forEach(
+  "beforeunload",
 
-    function(url) {
+  function() {
 
-      try {
+    releaseAllObjectUrls();
 
-        URL.revokeObjectURL(
-          url
-        );
+  }
 
-      }
-
-      catch (error) {
-
-        // Ignore.
-
-      }
-
-    }
-
-  );
-
-
-  flatPageUrls =
-    [];
-
-}
-
+);
 
 
 // =========================================================
 // START
 // =========================================================
 
-loadExistingAlbum();
+async function startApp() {
+
+  try {
+
+    topStatus.textContent =
+      "Checking saved album...";
+
+
+    await refreshHome();
+
+
+    showOnly(
+      homeScreen
+    );
+
+
+    topStatus.textContent =
+      "Ready";
+
+  }
+
+
+  catch(error) {
+
+    showError(
+      error
+    );
+
+  }
+
+}
+
+
+startApp();
