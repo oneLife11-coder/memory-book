@@ -258,8 +258,10 @@ body {
 @keyframes spin {
 
   to {
+
     transform:
       rotate(360deg);
+
   }
 
 }
@@ -489,7 +491,15 @@ body {
 
 
 /* =========================================================
-   FLAT BOOK
+   FLATTENED BOOK
+
+   IMPORTANT:
+   The generated image itself still has the A4 album ratio.
+
+   On screen we hide it.
+
+   During printing we place each A4 image inside exactly
+   ONE Letter-sized print page so Safari cannot split it.
 ========================================================= */
 
 .flat-book {
@@ -504,15 +514,6 @@ body {
 
   display:
     block;
-
-  width:
-    210mm;
-
-  height:
-    297mm;
-
-  object-fit:
-    fill;
 
   margin:
     0;
@@ -529,12 +530,23 @@ body {
 
 /* =========================================================
    PRINT
+
+   Safari/AirPrint currently reports the Canon as Letter only.
+
+   Therefore our PRINT CONTAINER is intentionally Letter:
+        8.5 × 11 inches
+
+   The actual album JPEG remains A4 proportion and is
+   contained inside the sheet without being cropped.
+
+   This prevents:
+       1 album page = 2 Safari pages
 ========================================================= */
 
 @page {
 
   size:
-    A4 portrait;
+    letter portrait;
 
   margin:
     0;
@@ -544,7 +556,34 @@ body {
 
 @media print {
 
-  html,
+
+  * {
+
+    box-sizing:
+      border-box !important;
+
+  }
+
+
+
+  html {
+
+    margin:
+      0 !important;
+
+    padding:
+      0 !important;
+
+    width:
+      8.5in !important;
+
+    background:
+      white !important;
+
+  }
+
+
+
   body {
 
     margin:
@@ -554,12 +593,19 @@ body {
       0 !important;
 
     width:
-      210mm !important;
+      8.5in !important;
+
+    min-width:
+      8.5in !important;
 
     background:
       white !important;
 
+    overflow:
+      visible !important;
+
   }
+
 
 
   .no-print {
@@ -570,7 +616,14 @@ body {
   }
 
 
+
   main {
+
+    display:
+      block !important;
+
+    width:
+      8.5in !important;
 
     margin:
       0 !important;
@@ -578,7 +631,11 @@ body {
     padding:
       0 !important;
 
+    overflow:
+      visible !important;
+
   }
+
 
 
   .flat-book {
@@ -587,7 +644,7 @@ body {
       block !important;
 
     width:
-      210mm !important;
+      8.5in !important;
 
     margin:
       0 !important;
@@ -595,8 +652,16 @@ body {
     padding:
       0 !important;
 
+    overflow:
+      visible !important;
+
   }
 
+
+
+  /*
+     EVERY ONE OF THESE ELEMENTS = EXACTLY ONE AIRPRINT PAGE
+  */
 
   .flat-page {
 
@@ -604,22 +669,22 @@ body {
       block !important;
 
     width:
-      210mm !important;
+      8.5in !important;
 
     height:
-      297mm !important;
+      11in !important;
 
     min-width:
-      210mm !important;
+      8.5in !important;
 
     min-height:
-      297mm !important;
+      11in !important;
 
     max-width:
-      210mm !important;
+      8.5in !important;
 
     max-height:
-      297mm !important;
+      11in !important;
 
     margin:
       0 !important;
@@ -630,17 +695,47 @@ body {
     border:
       0 !important;
 
+
+    /*
+       Album image itself is A4 proportion.
+
+       CONTAIN means:
+       - no crop
+       - no stretching
+       - no second overflow page
+    */
+
+    object-fit:
+      contain !important;
+
+    object-position:
+      center center !important;
+
+
+    background:
+      white !important;
+
+
+    break-before:
+      auto !important;
+
+    page-break-before:
+      auto !important;
+
+
     break-after:
       page !important;
 
     page-break-after:
       always !important;
 
+
     break-inside:
       avoid !important;
 
     page-break-inside:
       avoid !important;
+
 
     -webkit-print-color-adjust:
       exact !important;
@@ -649,6 +744,7 @@ body {
       exact !important;
 
   }
+
 
 
   .flat-page:last-child {
